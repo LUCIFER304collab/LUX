@@ -44,7 +44,7 @@ const terms = `
 <p>The Site is provided "as is" and "as available". Listings and reviews come from businesses and members, and we don't guarantee that they are accurate, complete or current. Check details, licenses and prices directly with the business before you book. Nothing on LUX is medical advice; talk to a qualified health professional about any health condition. Your dealings with any business are solely between you and that business.</p>
 
 <h2>9. Limitation of liability</h2>
-<p>To the fullest extent the law allows, LUX and its owner are not liable for any indirect, incidental, special or consequential damages, or for any loss arising from services provided by businesses listed on the Site, or from content posted by others. Our total liability for any claim about the Site is limited to US$100. Some places don't allow these limits, so they may not all apply to you.</p>
+<p>To the fullest extent the law allows, LUX and its owner are not liable for any indirect, incidental, special or consequential damages, or for any loss arising from services provided by businesses listed on the Site, or from content posted by others. LUX is not responsible for anything that happens at a listed business or its location, including injury, illness, loss, theft or damage, or the conduct of its owners, staff or other visitors. Our total liability for any claim about the Site is limited to US$100. Some places don't allow these limits, so they may not all apply to you.</p>
 
 <h2>10. Indemnity</h2>
 <p>If you post a listing or other content that breaks these Terms or the law, you agree to cover LUX's reasonable costs from any claim that results.</p>
