@@ -57,6 +57,7 @@ const DEF = {
   'city:san-diego': { src: 'img/san-diego.jpg?v=2', credit: 'Rufustelestrat, CC BY 2.5, via Wikimedia Commons, colors edited' },
   'city:las-vegas': { src: 'img/las-vegas.jpg?v=2', credit: 'Michael Rehfeldt, CC BY 2.0, via Wikimedia Commons, colors edited' },
   'city:glendale': { src: 'img/glendale.jpg?v=2', credit: 'Busition, CC BY 4.0, via Wikimedia Commons, colors edited' },
+  'city:montebello': { src: 'img/montebello.jpg?v=5', credit: '' },
 };
 const cityPic = c => { const k = 'city:' + slug(c), im = S.imgs[k], d = DEF[k]; return im ? `<img src="${esc(pub('site', im.path))}" alt="${esc(c)}" loading="lazy">` : d ? `<img src="${esc(d.src)}" alt="${esc(c)}" loading="lazy">` : sky(c); };
 const room = () => `<svg viewBox="0 0 190 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="190" height="150" fill="#2a1015"/><ellipse cx="170" cy="70" rx="60" ry="60" fill="#ffb45c" opacity=".07"/><rect x="18" y="92" width="130" height="14" rx="7" fill="#e8dcdc"/><path d="M34 106v30M132 106v30" stroke="#7d3a42" stroke-width="6"/><rect x="26" y="80" width="40" height="12" rx="6" fill="#c4222b"/><path d="M162 136V96M178 136V110" stroke="#e8dcdc" stroke-width="8"/><circle cx="162" cy="87" r="6" fill="#ffb45c"/><circle cx="178" cy="101" r="6" fill="#ffb45c"/><rect y="136" width="190" height="14" fill="#1a0a0d"/></svg>`;
