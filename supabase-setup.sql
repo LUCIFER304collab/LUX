@@ -215,6 +215,7 @@ revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 
 -- Member list for you (admin only): email from the login plus profile details.
+drop function if exists public.admin_members();
 create or replace function public.admin_members()
 returns table (id uuid, email text, username text, kind text, city text, phone text, premium boolean, joined timestamptz)
 language sql stable security definer set search_path = public, auth as $$
