@@ -69,7 +69,7 @@ const cityTile = c => { const n = list().filter(l => inCity(l, c)).length; retur
 const status = () => S.err ? `<div class="empty">${esc(S.err)}</div>` : !S.loaded ? '<div class="empty">Loading listings…</div>' : '';
 const grid = (arr, empty) => status() || (arr.length ? `<div class="grid">${arr.map(l => card(l)).join('')}</div>` : `<div class="empty">${empty}</div>`);
 const listYours = ' <a href="#my-listings">List your business</a>.';
-const credit = k => { const im = S.imgs[k], d = DEF[k]; const t = im ? im.credit : d && d.credit; return t ? `<p class="credit">Photo: ${esc(t)}</p>` : ''; };
+const credit = k => { const im = S.imgs[k], d = DEF[k]; const t = im ? im.credit : ''; return t ? `<p class="credit">Photo: ${esc(t)}</p>` : ''; };
 const picBtn = (k, label) => S.admin ? `<div class="adminbar"><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">${label}<input type="file" accept="image/*" data-sitepic="${esc(k)}" hidden></label>${S.imgs[k] ? `<button class="sbtn" data-credit="${esc(k)}">Edit photo credit</button><button class="sbtn danger" data-rmpic="${esc(k)}">Remove photo</button>` : ''}</div>` : '';
 
 // ---------- Regions that refresh when data changes ----------

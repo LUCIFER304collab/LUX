@@ -59,7 +59,15 @@ const terms = `
 <p>These Terms are governed by the laws of the State of ${STATE}, USA, without regard to its conflict-of-law rules.</p>
 
 <h2>14. Contact</h2>
-<p>For questions, or to report content or a copyright problem, use the Report button on the Site.</p>`;
+<p>For questions, or to report content or a copyright problem, use the Report button on the Site.</p>
+
+<h2>15. Photo credits</h2>
+<p>Some city photos on LUX come from Wikimedia Commons and are used under their licenses. Their colors were edited.</p>
+<ul>
+<li>San Diego: Rufustelestrat, CC BY 2.5</li>
+<li>Las Vegas: Michael Rehfeldt, CC BY 2.0</li>
+<li>Glendale: Busition, CC BY 4.0</li>
+</ul>`;
 
 const privacy = `
 <p class="mut">Last updated ${DATE}</p>
