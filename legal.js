@@ -1,14 +1,13 @@
 // LUX Terms of Use and Privacy Policy.
-// Fill in the three things in [square brackets] near the top, then save.
+// To add a contact email later, put it in EMAIL below and in the contact sections.
 (() => {
-const NAME = "[Your legal name or business name]";
-const EMAIL = "[your contact email]";
-const STATE = "[your state, for example California]";
+const EMAIL = "";
+const STATE = "Nevada";
 const DATE = "December 26, 2026";
 
 const terms = `
 <p class="mut">Last updated ${DATE}</p>
-<p>These Terms of Use ("Terms") govern your use of LUX (the "Site"), run by ${NAME} ("LUX", "we", "us"). By using the Site you agree to these Terms. If you don't agree, please don't use the Site.</p>
+<p>These Terms of Use ("Terms") govern your use of LUX (the "Site", "LUX", "we", "us"). By using the Site you agree to these Terms. If you don't agree, please don't use the Site.</p>
 
 <h2>1. What LUX is</h2>
 <p>LUX is a directory that helps people find licensed therapeutic services, such as massage, spa, wellness and physical therapy businesses. LUX lists businesses and lets members save favorites, write reviews and send messages. LUX does not provide any services itself, is not a party to any appointment or payment between you and a business, and does not take bookings or payments for businesses.</p>
@@ -45,7 +44,7 @@ const terms = `
 <p>The Site is provided "as is" and "as available". Listings and reviews come from businesses and members, and we don't guarantee that they are accurate, complete or current. Check details, licenses and prices directly with the business before you book. Nothing on LUX is medical advice; talk to a qualified health professional about any health condition. Your dealings with any business are solely between you and that business.</p>
 
 <h2>9. Limitation of liability</h2>
-<p>To the fullest extent the law allows, LUX and ${NAME} are not liable for any indirect, incidental, special or consequential damages, or for any loss arising from services provided by businesses listed on the Site, or from content posted by others. Our total liability for any claim about the Site is limited to US$100. Some places don't allow these limits, so they may not all apply to you.</p>
+<p>To the fullest extent the law allows, LUX and its owner are not liable for any indirect, incidental, special or consequential damages, or for any loss arising from services provided by businesses listed on the Site, or from content posted by others. Our total liability for any claim about the Site is limited to US$100. Some places don't allow these limits, so they may not all apply to you.</p>
 
 <h2>10. Indemnity</h2>
 <p>If you post a listing or other content that breaks these Terms or the law, you agree to cover LUX's reasonable costs from any claim that results.</p>
@@ -60,11 +59,11 @@ const terms = `
 <p>These Terms are governed by the laws of the State of ${STATE}, USA, without regard to its conflict-of-law rules.</p>
 
 <h2>14. Contact</h2>
-<p>Questions, or a report about content or a copyright claim: ${EMAIL}</p>`;
+<p>For questions, or to report content or a copyright problem, use the Report button on the Site.</p>`;
 
 const privacy = `
 <p class="mut">Last updated ${DATE}</p>
-<p>This Privacy Policy explains what information LUX (the "Site"), run by ${NAME}, collects, how it's used and the choices you have.</p>
+<p>This Privacy Policy explains what information LUX (the "Site") collects, how it's used and the choices you have.</p>
 
 <h2>1. Browsing without an account</h2>
 <p>You can browse, search and use the map without an account. Favorites you save without an account are kept only in your own browser on your device.</p>
@@ -105,7 +104,7 @@ const privacy = `
 <p>We keep your information while your account is open. You can edit your profile and listings, delete your reviews, and delete your whole account from the Account page; this removes your profile, listings, reviews, favorites and your side of messages from the Site. Copies in backups may remain for a short time. We may keep information when the law requires it or to deal with abuse.</p>
 
 <h2>8. Your rights</h2>
-<p>Depending on where you live (for example California), you may have the right to know what personal information we hold about you, to get a copy, to correct it, to delete it, and not to be treated differently for using these rights. To make a request, email ${EMAIL}. We don't sell or share personal information for cross-context behavioral advertising.</p>
+<p>Depending on where you live (for example California), you may have the right to know what personal information we hold about you, to get a copy, to correct it, to delete it, and not to be treated differently for using these rights. To make a request, use the Report button on the Site. We don't sell or share personal information for cross-context behavioral advertising.</p>
 
 <h2>9. Security</h2>
 <p>Access to information is controlled by database rules, and connections use encryption (HTTPS). No system is perfectly secure, so please use a strong, unique password.</p>
@@ -117,7 +116,7 @@ const privacy = `
 <p>We may update this policy. We'll change the date at the top, and for important changes we'll post a notice on the Site.</p>
 
 <h2>12. Contact</h2>
-<p>${EMAIL}</p>`;
+<p>For any privacy question or request, use the Report button on the Site.</p>`;
 
 window.LUX_LEGAL = { terms, privacy };
 
