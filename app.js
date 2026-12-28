@@ -52,7 +52,17 @@ const match = (l, q) => { q = q.trim().toLowerCase(); if (!q) return true; retur
 const statusText = l => l.hidden ? 'Hidden by admin' : l.status === 'rejected' ? 'Denied' : l.status === 'approved' ? 'Live, verified' : isLive(l) ? 'Live, unverified' : 'Waiting for review';
 
 const sky = c => `<svg viewBox="0 0 112 70" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="g${slug(c)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c0a0e"/><stop offset="1" stop-color="#4a1a24"/></linearGradient></defs><rect width="112" height="70" fill="url(#g${slug(c)})"/><circle cx="84" cy="22" r="11" fill="#e3343c"/><circle cx="84" cy="22" r="17" fill="#e3343c" opacity=".18"/><path d="${SKY[c] || GEN}" fill="#12090b"/></svg>`;
-const cityPic = c => { const im = S.imgs['city:' + slug(c)]; return im ? `<img src="${esc(pub('site', im.path))}" alt="${esc(c)}" loading="lazy">` : sky(c); };
+// Built-in photos (free to use, credited). A photo the admin uploads replaces one of these.
+const DEF = {
+  'city:los-angeles': { src: 'img/los-angeles.jpg', credit: 'Levi Clancy, CC BY-SA 4.0, via Wikimedia Commons' },
+  'city:san-diego': { src: 'img/san-diego.jpg', credit: 'Rufustelestrat, CC BY 2.5, via Wikimedia Commons' },
+  'city:las-vegas': { src: 'img/las-vegas.jpg', credit: 'Mario Roberto Durán Ortiz, CC BY-SA 4.0, via Wikimedia Commons' },
+  'city:east-la': { src: 'img/east-la.jpg', credit: 'Jocelinyy, CC BY-SA 3.0, via Wikimedia Commons' },
+  'city:glendale': { src: 'img/glendale.jpg', credit: 'Quintin Soloviev, CC BY 4.0, via Wikimedia Commons' },
+  'city:monterey-park': { src: 'img/monterey-park.jpg', credit: 'King of Hearts, CC BY-SA 3.0, via Wikimedia Commons' },
+  'city:montebello': { src: 'img/montebello.jpg', credit: 'Lebite, public domain, via Wikimedia Commons' },
+};
+const cityPic = c => { const k = 'city:' + slug(c), im = S.imgs[k], d = DEF[k]; return im ? `<img src="${esc(pub('site', im.path))}" alt="${esc(c)}" loading="lazy">` : d ? `<img src="${esc(d.src)}" alt="${esc(c)}" loading="lazy">` : sky(c); };
 const room = () => `<svg viewBox="0 0 190 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="190" height="150" fill="#2a1015"/><ellipse cx="170" cy="70" rx="60" ry="60" fill="#ffb45c" opacity=".07"/><rect x="18" y="92" width="130" height="14" rx="7" fill="#e8dcdc"/><path d="M34 106v30M132 106v30" stroke="#7d3a42" stroke-width="6"/><rect x="26" y="80" width="40" height="12" rx="6" fill="#c4222b"/><path d="M162 136V96M178 136V110" stroke="#e8dcdc" stroke-width="8"/><circle cx="162" cy="87" r="6" fill="#ffb45c"/><circle cx="178" cy="101" r="6" fill="#ffb45c"/><rect y="136" width="190" height="14" fill="#1a0a0d"/></svg>`;
 const banner = l => l.banner_path ? `<img src="${esc(pub('banners', l.banner_path))}" alt="" loading="lazy">` : room();
 const heart = '<svg viewBox="0 0 24 24"><path d="M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 15 12 21 12 21z"/></svg>';
@@ -63,15 +73,15 @@ const cityTile = c => { const n = list().filter(l => inCity(l, c)).length; retur
 const status = () => S.err ? `<div class="empty">${esc(S.err)}</div>` : !S.loaded ? '<div class="empty">Loading listings…</div>' : '';
 const grid = (arr, empty) => status() || (arr.length ? `<div class="grid">${arr.map(l => card(l)).join('')}</div>` : `<div class="empty">${empty}</div>`);
 const listYours = ' <a href="#my-listings">List your business</a>.';
-const credit = k => { const im = S.imgs[k]; return im && im.credit ? `<p class="credit">Photo: ${esc(im.credit)}</p>` : ''; };
+const credit = k => { const im = S.imgs[k], d = DEF[k]; const t = im ? im.credit : d && d.credit; return t ? `<p class="credit">Photo: ${esc(t)}</p>` : ''; };
 const picBtn = (k, label) => S.admin ? `<div class="adminbar"><label class="sbtn" style="display:inline-flex;align-items:center;cursor:pointer">${label}<input type="file" accept="image/*" data-sitepic="${esc(k)}" hidden></label>${S.imgs[k] ? `<button class="sbtn" data-credit="${esc(k)}">Edit photo credit</button><button class="sbtn danger" data-rmpic="${esc(k)}">Remove photo</button>` : ''}</div>` : '';
 
 // ---------- Regions that refresh when data changes ----------
 const fills = {
   hero: el => {
-    const im = S.imgs.home; const h = el.closest('.hero');
-    h.classList.toggle('has-photo', !!im);
-    el.innerHTML = im ? `<img class="photo" src="${esc(pub('site', im.path))}" alt="">` : heroSky;
+    const im = S.imgs.home, d = DEF.home; const h = el.closest('.hero');
+    h.classList.toggle('has-photo', !!(im || d));
+    el.innerHTML = im ? `<img class="photo" src="${esc(pub('site', im.path))}" alt="">` : d ? `<img class="photo" src="${esc(d.src)}" alt="">` : heroSky;
     const c = $('#herocredit'); if (c) c.innerHTML = credit('home') + picBtn('home', im ? 'Change banner photo' : 'Add banner photo');
   },
   cities: el => el.innerHTML = cityNames().map(cityTile).join(''),
