@@ -45,6 +45,9 @@ const isLive = l => !l.hidden && (l.status === 'approved' || (l.status === 'pend
 const tag = l => l.status === 'approved' && l.verified ? '✓ Verified' : 'Unverified';
 const all = () => Object.values(S.L).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || String(a.name).localeCompare(String(b.name)));
 const list = () => all().filter(isLive);
+// Popularity: saves to favorites count 2, each review 3, plus the average star rating. Ties go to the newest.
+const popScore = l => { const r = S.rate[l.id] || {}; return 2 * ((S.pop || {})[l.id] || 0) + 3 * (r.review_count || 0) + Number(r.avg_rating || 0); };
+const popular = () => list().sort((a, b) => popScore(b) - popScore(a) || Date.parse(b.submitted_at || 0) - Date.parse(a.submitted_at || 0));
 const cityNames = () => { const s = new Set(BASE); list().forEach(l => l.city && s.add(String(l.city).trim())); return [...s]; };
 const inCity = (l, c) => slug(l.city) === slug(c);
 const place = l => [l.area, l.city].filter(Boolean).join(', ') + (STATE[l.city] ? ', ' + STATE[l.city] : '') + (l.zip ? ' ' + l.zip : '');
@@ -57,7 +60,7 @@ const DEF = {
   'city:san-diego': { src: 'img/san-diego.jpg?v=2', credit: 'Rufustelestrat, CC BY 2.5, via Wikimedia Commons, colors edited' },
   'city:las-vegas': { src: 'img/las-vegas.jpg?v=2', credit: 'Michael Rehfeldt, CC BY 2.0, via Wikimedia Commons, colors edited' },
   'city:glendale': { src: 'img/glendale.jpg?v=2', credit: 'Busition, CC BY 4.0, via Wikimedia Commons, colors edited' },
-  'city:montebello': { src: 'img/montebello.jpg?v=5', credit: '' },
+  'city:montebello': { src: 'img/montebello.jpg?v=6', credit: '' },
 };
 const cityPic = c => { const k = 'city:' + slug(c), im = S.imgs[k], d = DEF[k]; return im ? `<img src="${esc(pub('site', im.path))}" alt="${esc(c)}" loading="lazy">` : d ? `<img src="${esc(d.src)}" alt="${esc(c)}" loading="lazy">` : sky(c); };
 const room = () => `<svg viewBox="0 0 190 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="190" height="150" fill="#2a1015"/><ellipse cx="170" cy="70" rx="60" ry="60" fill="#ffb45c" opacity=".07"/><rect x="18" y="92" width="130" height="14" rx="7" fill="#e8dcdc"/><path d="M34 106v30M132 106v30" stroke="#7d3a42" stroke-width="6"/><rect x="26" y="80" width="40" height="12" rx="6" fill="#c4222b"/><path d="M162 136V96M178 136V110" stroke="#e8dcdc" stroke-width="8"/><circle cx="162" cy="87" r="6" fill="#ffb45c"/><circle cx="178" cy="101" r="6" fill="#ffb45c"/><rect y="136" width="190" height="14" fill="#1a0a0d"/></svg>`;
@@ -85,7 +88,7 @@ const fills = {
   },
   cities: el => el.innerHTML = cityNames().map(cityTile).join(''),
   discover: el => { const a = list().filter(l => pics(l).length).sort((x, y) => Date.parse(y.updated_at || 0) - Date.parse(x.updated_at || 0)).slice(0, 24); const sec = el.closest('section'); if (sec) sec.hidden = !a.length; el.innerHTML = a.map(discTile).join(''); },
-  featured: el => { const f = list(); const ft = f.filter(l => l.featured); el.innerHTML = grid((ft.length ? ft : f).slice(0, 3), 'No listings yet.' + listYours); },
+  featured: el => { el.innerHTML = grid(popular().slice(0, 6), 'No listings yet.' + listYours); },
   city: el => { const c = el.dataset.c; const a = list().filter(l => inCity(l, c) && (!S.cat || l.category === S.cat)); el.innerHTML = grid(a, S.cat ? 'No ' + esc(S.cat.toLowerCase()) + ' listings here yet.' : 'No listings in ' + esc(c) + ' yet.' + listYours); },
   cityhead: el => { const c = el.dataset.c; el.innerHTML = `<div class="cityhead">${cityPic(c)}</div>${credit('city:' + slug(c))}${picBtn('city:' + slug(c), S.imgs['city:' + slug(c)] ? 'Change city photo' : 'Add city photo')}`; },
   all: el => { const a = list().filter(l => (!S.lcity || inCity(l, S.lcity)) && (!S.cat || l.category === S.cat)); el.innerHTML = grid(a, 'Nothing matches these filters.'); },
@@ -157,6 +160,7 @@ const fills = {
       <label>Email<input id="p-email" type="email" autocomplete="email" value="${esc(S.user.email || '')}"></label>
       <p class="mut" style="margin:0">Your email and phone stay private: only you and the site owner can see them. If you change your email, we'll send a link to confirm it.</p>
       <div class="acts"><button class="gbtn solid">${S.profile ? 'Save profile' : 'Save and continue'}</button></div></form>
+      ${S.admin ? (() => { const pend = all().filter(l => l.status === 'pending' && !l.hidden).length, nb = S.members.filter(m => m.banned).length; return `<div class="box" style="margin-top:14px"><h2 style="font-size:24px;margin:0 0 4px">Owner tools</h2><p class="mut" style="margin:0 0 10px">Only your owner account sees these, and the database checks it's you before any of them work.</p><div class="acts"><button class="gbtn" data-ownerjump="o-queue">Review new listings (${pend})</button><button class="gbtn" data-ownerjump="o-reports">Reports (${S.reports.length})</button><button class="gbtn" data-ownerjump="o-listings">Hide or remove listings</button><button class="gbtn" data-ownerjump="o-members">Members and suspensions (${S.members.length}${nb ? ', ' + nb + ' suspended' : ''})</button><button class="gbtn" data-ownerjump="o-settings">Site settings</button></div><p class="mut" style="margin:10px 0 0;font-size:13px">Featured listings rank themselves by popularity: saves to favorites, reviews and star rating.</p></div>`; })() : ''}
       <div class="box" style="margin-top:14px"><div class="acts"><a class="gbtn" href="#favorites">My favorites (${S.favs.size} of ${FAV_MAX})</a><a class="gbtn" href="#my-listings">My listings</a>${S.admin ? '<a class="gbtn" href="#admin">Admin</a>' : ''}<button class="gbtn" data-logout>Log out</button></div>
       ${S.delAcct ? '<p style="margin:0">Delete your account, profile, listings and favorites for good?</p><div class="acts"><button class="sbtn danger" data-delacct="yes">Yes, delete everything</button><button class="sbtn" data-delacct="no">Keep my account</button></div>' : '<button class="linkbtn" data-delacct="ask">Delete my account</button>'}</div>`;
       return;
@@ -220,7 +224,7 @@ const fills = {
     const th = $('#thread'); if (th) th.scrollTop = th.scrollHeight;
   },
   members: el => {
-    el.innerHTML = S.members.length ? `<div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Username</th><th align="left">Type</th><th align="left">City</th><th align="left">Email</th><th align="left">Phone</th><th align="left">Premium</th></tr></thead><tbody>${S.members.map(m => `<tr><td>${esc(m.username || '(no profile yet)')}</td><td>${esc(m.kind || '')}</td><td>${esc(m.city || '')}</td><td>${esc(m.email || '')}</td><td>${esc(m.phone || '')}</td><td>${m.username ? `<button class="sbtn" data-prem="${esc(m.id)}" data-on="${m.premium ? '0' : '1'}">${m.premium ? 'Premium: turn off' : 'Make Premium'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No members yet.</div>';
+    el.innerHTML = S.members.length ? `<div class="scroll"><table class="stack" style="width:100%;border-collapse:collapse"><thead><tr><th align="left">Username</th><th align="left">Type</th><th align="left">City</th><th align="left">Email</th><th align="left">Phone</th><th align="left">Premium</th><th align="left">Access</th></tr></thead><tbody>${S.members.map(m => `<tr><td>${esc(m.username || '(no profile yet)')}${m.banned ? ' <span class="pill warn">Suspended</span>' : ''}</td><td>${esc(m.id === S.user?.id ? 'owner' : m.kind || '')}</td><td>${esc(m.city || '')}</td><td>${esc(m.email || '')}</td><td>${esc(m.phone || '')}</td><td>${m.username ? `<button class="sbtn" data-prem="${esc(m.id)}" data-on="${m.premium ? '0' : '1'}">${m.premium ? 'Premium: turn off' : 'Make Premium'}</button>` : ''}</td><td>${m.id === S.user?.id ? '' : S.banAsk && S.banAsk === m.id ? `<span>Suspend ${esc(m.username || m.email || 'this member')}? Their listings come down and they can't post.</span> <button class="sbtn danger" data-ban="${esc(m.id)}" data-on="1">Yes, suspend</button> <button class="sbtn" data-banno>Cancel</button>` : m.banned ? `<button class="sbtn" data-ban="${esc(m.id)}" data-on="0">Unsuspend</button>` : `<button class="sbtn danger" data-banask="${esc(m.id)}">Suspend</button>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No members yet.</div>';
   },
   settings: el => {
     el.innerHTML = `<form class="box" id="sf-admin"><label class="ck"><input type="checkbox" id="s-auto" ${S.settings.auto_publish ? 'checked' : ''}>New listings go live right away, marked Unverified</label>
@@ -231,7 +235,7 @@ const fills = {
     <p class="mut" style="margin:0">If you don't act in time, a listing stays live and Unverified until you do. Turn the switch off to keep every new listing hidden until you tap Verify. Owners' later edits go live right away.</p><div class="acts"><button class="gbtn solid">Save settings</button></div></form>`;
   }
 };
-const row = l => `<div class="mrow"><div class="n"><b>${esc(l.name || 'Untitled')}</b><span class="mut">${esc(place(l))}</span> <span class="pill${isLive(l) ? '' : ' warn'}">${esc(statusText(l))}</span>${l.status === 'rejected' && l.reject_reason ? `<span class="mut" style="display:block">Reason: ${esc(l.reject_reason)}</span>` : ''}</div>${S.del === l.id ? `<span>Delete this listing?</span><button class="sbtn danger" data-delyes="${esc(l.id)}">Yes, delete</button><button class="sbtn" data-delno>Keep it</button>` : `<a class="sbtn" style="display:inline-flex;align-items:center;text-decoration:none" href="#listing-${esc(l.id)}">View</a><button class="sbtn" data-edit="${esc(l.id)}">Edit</button>${S.user && l.owner === S.user.id ? `<button class="sbtn" data-post="${esc(l.id)}">Post an update</button>` : ''}${S.admin && l.status !== 'approved' ? `<button class="sbtn" data-approve="${esc(l.id)}">Verify</button>` : ''}${S.admin && l.status !== 'rejected' ? `<button class="sbtn danger" data-deny="${esc(l.id)}">Deny</button>` : ''}${S.admin ? `<button class="sbtn" data-feat="${esc(l.id)}">${l.featured ? 'Unfeature' : 'Feature'}</button><button class="sbtn" data-hide="${esc(l.id)}">${l.hidden ? 'Unhide' : 'Hide'}</button>` : ''}<button class="sbtn danger" data-del="${esc(l.id)}">Delete</button>`}${S.postFor === l.id ? `<form class="replyf" id="upf" data-id="${esc(l.id)}" style="flex-basis:100%"><textarea aria-label="Update" maxlength="500" placeholder="Share news, like new hours, a special or a move. Fans who saved you get an alert."></textarea><button class="sbtn">Post</button></form>` : ''}</div>`;
+const row = l => `<div class="mrow"><div class="n"><b>${esc(l.name || 'Untitled')}</b><span class="mut">${esc(place(l))}</span> <span class="pill${isLive(l) ? '' : ' warn'}">${esc(statusText(l))}</span>${l.status === 'rejected' && l.reject_reason ? `<span class="mut" style="display:block">Reason: ${esc(l.reject_reason)}</span>` : ''}</div>${S.del === l.id ? `<span>Delete this listing?</span><button class="sbtn danger" data-delyes="${esc(l.id)}">Yes, delete</button><button class="sbtn" data-delno>Keep it</button>` : `<a class="sbtn" style="display:inline-flex;align-items:center;text-decoration:none" href="#listing-${esc(l.id)}">View</a><button class="sbtn" data-edit="${esc(l.id)}">Edit</button>${S.user && l.owner === S.user.id ? `<button class="sbtn" data-post="${esc(l.id)}">Post an update</button>` : ''}${S.admin && l.status !== 'approved' ? `<button class="sbtn" data-approve="${esc(l.id)}">Verify</button>` : ''}${S.admin && l.status !== 'rejected' ? `<button class="sbtn danger" data-deny="${esc(l.id)}">Deny</button>` : ''}${S.admin ? `<button class="sbtn" data-hide="${esc(l.id)}">${l.hidden ? 'Unhide' : 'Hide'}</button>` : ''}<button class="sbtn danger" data-del="${esc(l.id)}">Delete</button>`}${S.postFor === l.id ? `<form class="replyf" id="upf" data-id="${esc(l.id)}" style="flex-basis:100%"><textarea aria-label="Update" maxlength="500" placeholder="Share news, like new hours, a special or a move. Fans who saved you get an alert."></textarea><button class="sbtn">Post</button></form>` : ''}</div>`;
 // Fill every live region; regions that appear inside another (like reviews in a listing) get filled on the next pass.
 const refresh = () => { const done = new Set(); for (let pass = 0; pass < 4; pass++) { const els = [...document.querySelectorAll('[data-r]')].filter(el => !done.has(el)); if (!els.length) break; els.forEach(el => { done.add(el); if (el.isConnected) fills[el.dataset.r]?.(el); }); } };
 
@@ -449,7 +453,7 @@ const views = {
   reset: () => wrapPage('Set a new password', '<form class="box" id="pf"><label>New password<input id="p-new" type="password" autocomplete="new-password" minlength="8" required></label><div class="acts"><button class="gbtn solid">Save password</button></div></form>'),
   'my-listings': () => wrapPage('My listings', S.user ? form() + '<h2 style="font-size:26px;margin:28px 0 6px">Your listings</h2><div data-r="mine"></div>' : needLogin('add your business')),
   admin: () => wrapPage('Admin', !S.admin ? '<div class="empty">This page is for the site owner.</div>' :
-    '<h2 style="font-size:26px;margin:18px 0 6px">Waiting for review</h2><div data-r="queue"></div><h2 style="font-size:26px;margin:28px 0 6px">Reports</h2><div data-r="reports"></div><h2 style="font-size:26px;margin:28px 0 10px">Review settings</h2><div data-r="settings"></div><h2 style="font-size:26px;margin:28px 0 6px">All listings</h2><div data-r="everything"></div><h2 style="font-size:26px;margin:28px 0 6px">Members</h2><div data-r="members"></div><p class="note">To change the home banner or a city photo, open that page while logged in as admin.</p>'),
+    '<h2 id="o-queue" style="font-size:26px;margin:18px 0 6px">Waiting for review</h2><div data-r="queue"></div><h2 id="o-reports" style="font-size:26px;margin:28px 0 6px">Reports</h2><div data-r="reports"></div><h2 id="o-settings" style="font-size:26px;margin:28px 0 10px">Review settings</h2><div data-r="settings"></div><h2 id="o-listings" style="font-size:26px;margin:28px 0 6px">All listings</h2><div data-r="everything"></div><h2 id="o-members" style="font-size:26px;margin:28px 0 6px">Members</h2><div data-r="members"></div><p class="note">To change the home banner or a city photo, open that page while logged in as admin.</p>'),
   terms: () => wrapPage('Terms', '<div class="legal"><p class="pill warn">Template: replace this with your own terms before you launch.</p><p>LUX is a directory of licensed therapeutic services. Business owners are responsible for the accuracy of their listings and for holding the licenses their services require. Listings may be reviewed, edited, hidden or removed at the site owner\'s discretion. Visitors use listed services at their own choice and should confirm details with the business.</p></div>'),
   privacy: () => wrapPage('Privacy', '<div class="legal"><p class="pill warn">Template: replace this with your own privacy notice before you launch.</p><p>Visitors can browse without an account. Favorites are kept on your own device, or in your account if you have one. Business owners who create an account give an email address and password, which are stored by our hosting provider (Supabase) to run logins. Listing details and pictures that owners submit are shown publicly. Reports sent about a listing are seen only by the site owner. Member profiles show only the username and city to others; email and phone are seen only by the member and the site owner. Messages are seen only by the two people in the conversation and, if reported, by the site owner. Reviews are public. Members can delete their account from the Account page.</p></div>')
 };
@@ -508,16 +512,18 @@ const updateMenu = () => { $('#menu-acct').textContent = S.user ? 'Account' : 'L
 async function load() {
   if (!sb) return;
   const t = setTimeout(() => { if (!S.loaded) { S.err = 'Listings are taking a while to load. Check your connection and refresh.'; refresh(); } }, 10000);
-  const [ls, st, im, rt] = await Promise.all([
+  const [ls, st, im, rt, pop] = await Promise.all([
     sb.from('listings').select('*'),
     sb.from('settings').select('grace_hours,auto_publish,premium_locks,review_limit').eq('id', 1).maybeSingle(),
     sb.from('site_images').select('key,path,credit'),
-    sb.from('listing_ratings').select('*')
+    sb.from('listing_ratings').select('*'),
+    sb.from('listing_popularity').select('*').then(r => r, () => ({}))
   ]);
   clearTimeout(t);
   if (ls.error) { S.err = 'Couldn\'t load listings right now. Please refresh.'; S.loaded = true; refresh(); return; }
   const L = {}; ls.data.forEach(l => L[l.id] = l); S.L = L;
   if (st.data) S.settings = st.data;
+  S.pop = {}; if (pop && pop.data) pop.data.forEach(r => S.pop[r.listing_id] = r.saves || 0);
   if (rt && rt.data) { S.rate = {}; rt.data.forEach(r => S.rate[r.listing_id] = r); }
   if (im.data) { S.imgs = {}; im.data.forEach(r => S.imgs[r.key] = r); }
   if (S.user) {
@@ -561,7 +567,7 @@ function shrink(file, max = 1600) {
   });
 }
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
-const friendly = e => { const m = String(e?.message || e || ''); return /limit/i.test(m) ? m : /row-level|permission|not allowed/i.test(m) ? 'You don\'t have permission to do that.' : m || 'Something went wrong. Please try again.'; };
+const friendly = e => { const m = String(e?.message || e || ''); return /limit|suspended/i.test(m) ? m : /row-level|permission|not allowed/i.test(m) ? 'You don\'t have permission to do that.' : m || 'Something went wrong. Please try again.'; };
 
 async function toggleFav(id) {
   const on = !S.favs.has(id);
@@ -604,6 +610,10 @@ document.addEventListener('click', async e => {
   }
   if (d.nearme !== undefined) return nearMe();
   if (d.msg) return startChat(d.msg);
+  if (d.banask) { S.banAsk = d.banask; return refresh(); }
+  if (d.banno !== undefined) { S.banAsk = null; return refresh(); }
+  if (d.ban) { S.banAsk = null; const { error } = await sb.rpc('admin_set_banned', { member: d.ban, on_off: d.on === '1', why: null }); if (error) return toast(/admin_set_banned|function/i.test(error.message || '') ? 'Suspending needs the owner tools update in Supabase first.' : friendly(error)); toast(d.on === '1' ? 'Member suspended. Their listings are down.' : 'Member unsuspended. Their listings are back.'); return load(); }
+  if (d.ownerjump) { go('admin'); setTimeout(() => document.getElementById(d.ownerjump)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); return; }
   if (d.prem) { const { error } = await sb.rpc('admin_set_premium', { member: d.prem, on_off: d.on === '1' }); if (error) return toast(friendly(error)); toast(d.on === '1' ? 'Premium turned on' : 'Premium turned off'); return load(); }
   if (d.post) { S.postFor = S.postFor === d.post ? null : d.post; return refresh(); }
   if (d.revedit !== undefined) { S.editRev = true; return refresh(); }

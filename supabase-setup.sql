@@ -526,3 +526,75 @@ create policy "admin deletes site pictures" on storage.objects for delete to aut
 --
 -- insert into public.admins (user_id)
 --   select id from auth.users where email = 'your-email@example.com' on conflict do nothing;
+
+-- ---------- Owner tools: suspend members, popularity ----------
+-- Suspended members can't post listings, messages, reviews or updates, and
+-- their listings come down. Unsuspending brings those listings back.
+create table if not exists public.bans (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  reason text check (char_length(reason) <= 300),
+  banned_at timestamptz not null default now()
+);
+alter table public.bans enable row level security;
+drop policy if exists "admin reads bans" on public.bans;
+create policy "admin reads bans" on public.bans for select to authenticated using (public.is_admin());
+alter table public.listings add column if not exists ban_hidden boolean not null default false;
+
+create or replace function public.is_banned(uid uuid default auth.uid()) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.bans where user_id = uid);
+$$;
+grant execute on function public.is_banned(uuid) to anon, authenticated;
+
+create or replace function public.block_banned() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not public.is_admin() and public.is_banned(auth.uid()) then
+    raise exception 'Your account is suspended.';
+  end if;
+  if tg_op = 'UPDATE' and tg_table_name = 'listings' and not public.is_admin() then
+    new.ban_hidden := old.ban_hidden;
+  end if;
+  return new;
+end $$;
+do $$ declare t text; begin
+  foreach t in array array['listings','messages','reviews','conversations','listing_updates'] loop
+    execute format('drop trigger if exists block_banned on public.%I', t);
+    execute format('create trigger block_banned before insert or update on public.%I for each row execute function public.block_banned()', t);
+  end loop;
+end $$;
+
+create or replace function public.admin_set_banned(member uuid, on_off boolean, why text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Not allowed'; end if;
+  if member = auth.uid() then raise exception 'You can''t suspend your own account.'; end if;
+  if on_off then
+    insert into public.bans (user_id, reason) values (member, left(why, 300))
+      on conflict (user_id) do update set reason = excluded.reason, banned_at = now();
+    update public.listings set hidden = true, ban_hidden = true where owner = member and not hidden;
+  else
+    delete from public.bans where user_id = member;
+    update public.listings set hidden = false, ban_hidden = false where owner = member and ban_hidden;
+  end if;
+end $$;
+revoke all on function public.admin_set_banned(uuid, boolean, text) from public, anon;
+grant execute on function public.admin_set_banned(uuid, boolean, text) to authenticated;
+
+drop function if exists public.admin_members();
+create or replace function public.admin_members()
+returns table (id uuid, email text, username text, kind text, city text, phone text, premium boolean, joined timestamptz, banned boolean)
+language sql stable security definer set search_path = public, auth as $$
+  select u.id, u.email::text, p.username, p.kind, p.city, p.phone, coalesce(p.premium, false), u.created_at,
+         exists (select 1 from public.bans b where b.user_id = u.id)
+  from auth.users u left join public.profiles p on p.id = u.id
+  where public.is_admin()
+  order by u.created_at desc;
+$$;
+revoke all on function public.admin_members() from public, anon;
+grant execute on function public.admin_members() to authenticated;
+
+-- How many people saved each listing (counts only, no names), for ranking Featured by popularity.
+create or replace view public.listing_popularity as
+  select listing_id, count(*)::int as saves from public.favorites group by listing_id;
+grant select on public.listing_popularity to anon, authenticated;
