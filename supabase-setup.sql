@@ -67,6 +67,21 @@ alter table public.listings add column if not exists parking boolean;
 -- Map position (worked out from the address, or set by dragging the pin).
 alter table public.listings add column if not exists lat double precision check (lat between -90 and 90);
 alter table public.listings add column if not exists lng double precision check (lng between -180 and 180);
+-- Extra listing photos (up to 3), shown in Discover and on the listing page.
+alter table public.listings add column if not exists photos text[] not null default '{}';
+alter table public.listings drop constraint if exists listings_photos_max;
+alter table public.listings add constraint listings_photos_max check (cardinality(photos) <= 3);
+create or replace function public.listings_photos_guard() returns trigger
+language plpgsql as $$
+begin
+  if exists (select 1 from unnest(new.photos) p where p is null or char_length(p) > 300 or p not like new.owner::text || '/%') then
+    raise exception 'Photos must be uploaded by the listing owner';
+  end if;
+  return new;
+end $$;
+drop trigger if exists listings_photos_guard on public.listings;
+create trigger listings_photos_guard before insert or update of photos on public.listings
+  for each row execute function public.listings_photos_guard();
 create index if not exists listings_owner_idx on public.listings(owner);
 create index if not exists listings_city_idx on public.listings(city);
 

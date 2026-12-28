@@ -173,3 +173,20 @@ nav.bn a{position:relative}
 .tr{display:flex;align-items:center;gap:6px;justify-self:end}
 .bell{position:relative;display:grid;place-items:center;color:var(--ink);text-decoration:none}
 .bell .badge{top:2px;right:0}
+/* Discover grid: like the city squares, a little bigger */
+section[hidden]{display:none}
+.city.dtile{width:190px;padding:0;font:inherit;text-align:left;cursor:pointer}
+.city.dtile .cimg{height:150px}
+.city.dtile .cimg svg{height:100%}
+.city.dtile b{font-size:15px}
+.dtile .dcount{position:absolute;top:8px;right:8px;z-index:1;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:2px 8px;font-size:12px}
+.dview{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.94);display:flex;flex-direction:column;padding:12px 12px max(14px,env(safe-area-inset-bottom))}
+.dvtop{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:17px;padding:4px 2px 8px}
+.dvx{width:44px;height:44px;border:0;background:none;color:#fff;font-size:22px;cursor:pointer}
+.dvbar{display:flex;gap:4px;margin-bottom:10px}.dvbar i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}.dvbar i.on{background:#fff}
+.dvimgs{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;min-height:0}
+.dvimgs img{flex:none;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+.dvfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px}
+.pstrip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px}
+.pstrip img{flex:none;width:88%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;scroll-snap-align:start}
+.pprev{display:flex;gap:8px;flex-wrap:wrap}.pprev img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--l)}

@@ -60,6 +60,8 @@ const DEF = {
 };
 const cityPic = c => { const k = 'city:' + slug(c), im = S.imgs[k], d = DEF[k]; return im ? `<img src="${esc(pub('site', im.path))}" alt="${esc(c)}" loading="lazy">` : d ? `<img src="${esc(d.src)}" alt="${esc(c)}" loading="lazy">` : sky(c); };
 const room = () => `<svg viewBox="0 0 190 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="190" height="150" fill="#2a1015"/><ellipse cx="170" cy="70" rx="60" ry="60" fill="#ffb45c" opacity=".07"/><rect x="18" y="92" width="130" height="14" rx="7" fill="#e8dcdc"/><path d="M34 106v30M132 106v30" stroke="#7d3a42" stroke-width="6"/><rect x="26" y="80" width="40" height="12" rx="6" fill="#c4222b"/><path d="M162 136V96M178 136V110" stroke="#e8dcdc" stroke-width="8"/><circle cx="162" cy="87" r="6" fill="#ffb45c"/><circle cx="178" cy="101" r="6" fill="#ffb45c"/><rect y="136" width="190" height="14" fill="#1a0a0d"/></svg>`;
+const pics = l => [l.banner_path, ...(Array.isArray(l.photos) ? l.photos : [])].filter(Boolean);
+const discTile = l => { const p = pics(l); return `<button class="city dtile" data-disc="${esc(l.id)}" aria-label="${esc(l.name)}, ${p.length} ${p.length === 1 ? 'photo' : 'photos'}"><div class="cimg">${p[0] ? `<img src="${esc(pub('banners', p[0]))}" alt="" loading="lazy">` : room()}${p.length > 1 ? `<span class="dcount">${p.length} photos</span>` : ''}</div><div><b>${esc(l.name || 'Listing')}</b><span>${esc(l.city || '')}</span></div></button>`; };
 const banner = l => l.banner_path ? `<img src="${esc(pub('banners', l.banner_path))}" alt="" loading="lazy">` : room();
 const heart = '<svg viewBox="0 0 24 24"><path d="M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 15 12 21 12 21z"/></svg>';
 const stars = id => { const r = S.rate[id]; return r && r.review_count ? `★ ${Number(r.avg_rating).toFixed(1)} (${r.review_count} ${r.review_count === 1 ? 'review' : 'reviews'})` : 'No reviews yet'; };
@@ -81,6 +83,7 @@ const fills = {
     const c = $('#herocredit'); if (c) c.innerHTML = credit('home') + picBtn('home', im ? 'Change banner photo' : 'Add banner photo');
   },
   cities: el => el.innerHTML = cityNames().map(cityTile).join(''),
+  discover: el => { const a = list().filter(l => pics(l).length).sort((x, y) => Date.parse(y.updated_at || 0) - Date.parse(x.updated_at || 0)).slice(0, 24); const sec = el.closest('section'); if (sec) sec.hidden = !a.length; el.innerHTML = a.map(discTile).join(''); },
   featured: el => { const f = list(); const ft = f.filter(l => l.featured); el.innerHTML = grid((ft.length ? ft : f).slice(0, 3), 'No listings yet.' + listYours); },
   city: el => { const c = el.dataset.c; const a = list().filter(l => inCity(l, c) && (!S.cat || l.category === S.cat)); el.innerHTML = grid(a, S.cat ? 'No ' + esc(S.cat.toLowerCase()) + ' listings here yet.' : 'No listings in ' + esc(c) + ' yet.' + listYours); },
   cityhead: el => { const c = el.dataset.c; el.innerHTML = `<div class="cityhead">${cityPic(c)}</div>${credit('city:' + slug(c))}${picBtn('city:' + slug(c), S.imgs['city:' + slug(c)] ? 'Change city photo' : 'Add city photo')}`; },
@@ -99,7 +102,7 @@ const fills = {
     ${!isLive(l) ? `<p><span class="pill warn">${esc(statusText(l))}</span> Only you${S.admin && !mine ? ' (admin)' : ''} can see this listing right now.</p>` : ''}
     <div class="detcol">
       <h1>${esc(l.name || 'Untitled listing')}</h1>
-      <div class="pic">${banner(l)}</div>
+      ${pics(l).length > 1 ? `<div class="pstrip" aria-label="Photos">${pics(l).map((p, i) => `<img src="${esc(pub('banners', p))}" alt="Photo ${i + 1} of ${pics(l).length}" loading="lazy">`).join('')}</div><p class="mut" style="margin:-6px 0 0;font-size:13px">Swipe to see all ${pics(l).length} photos.</p>` : `<div class="pic">${banner(l)}</div>`}
       <div><span class="tag">${tag(l)} · ${esc(l.category || 'Listing')}</span> <span class="mut">${esc(stars(l.id))}</span></div>
       ${l.about ? `<p style="white-space:pre-line;margin:0">${esc(l.about)}</p>` : ''}
       <dl class="facts">${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[2] ? f[1] : esc(f[1])}</dd></div>`).join('')}${pays.length ? `<div><dt>Payments</dt><dd><span class="chips" style="margin:0">${pays.map(p => `<span class="pill">${esc(p)}</span>`).join('')}</span></dd></div>` : ''}</dl>
@@ -412,6 +415,10 @@ const form = () => `<form class="ed" id="ef" novalidate><h2 class="w" id="eft" s
   <div class="w"><div class="acts" style="margin:0 0 8px"><button type="button" class="gbtn" data-findpin>Find address on map</button></div><div id="fmap" class="lmap small" aria-label="Map pin for this listing"></div><p class="mut" id="pinnote" style="margin:6px 0 0">We place the pin from the address when you save. Drag it if it's in the wrong spot.</p><input type="hidden" id="m-lat"><input type="hidden" id="m-lng"></div>
   <label class="w">Banner picture (JPEG, PNG or WebP)<input id="m-banner" type="file" accept="image/jpeg,image/png,image/webp,image/*"></label>
   <img class="w bprev" id="m-prev" alt="Banner preview" hidden>
+  <label class="w">More photos, up to 3 (your place, rooms or team)<input id="m-photos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/*"></label>
+  <p class="w mut" style="margin:-4px 0 0;font-size:13px">Photos show in Discover and on your listing. No nudity or sexual content, as the Terms say. Choosing new photos replaces the old ones.</p>
+  <div class="w pprev" id="m-pprev"></div>
+  <label class="ck w" id="m-nophotos-l" hidden><input type="checkbox" id="m-nophotos">Remove my extra photos</label>
   <label class="ck w"><input type="checkbox" id="m-lic">This business offers licensed therapeutic services</label>
   <div class="w acts"><button class="gbtn solid" id="m-save">Submit listing</button><button type="button" class="gbtn" id="m-new">Clear form</button></div></form>`;
 
@@ -420,6 +427,7 @@ const views = {
     <div class="wrap"><div class="hin"><span class="tagl">DISCOVER • EXPLORE • CONNECT</span><h1>The ultimate directory</h1><span class="sub">FIND THE BEST IN YOUR CITY</span>
     <form class="sf" id="sf" role="search"><input id="q" aria-label="City, area or ZIP" placeholder="Search by city, area or ZIP…" autocomplete="off" enterkeyhint="search"><button aria-label="Search">→</button></form><div class="acts" style="margin-top:2px"><button class="gbtn" data-nearme>Near me</button></div><div id="herocredit"></div></div></div></section>
     <div class="wrap"><section class="blk"><div class="hd"><h2>EXPLORE CITIES</h2><a href="#cities">View all ›</a></div><div class="cities" data-r="cities"></div></section>
+    <section class="blk" hidden><div class="hd"><h2>DISCOVER</h2><a href="#listings">View all ›</a></div><div class="cities disc" data-r="discover"></div></section>
     <section class="blk"><div class="hd"><h2>FEATURED LISTINGS</h2><a href="#listings">View all ›</a></div><div data-r="featured"></div></section>
     <div class="prem"><div><strong>OWN A LICENSED SPA?</strong><span class="mut">Add your business, banner picture and details for free.</span></div><a class="gbtn" href="#my-listings">List your business →</a></div>
     <div class="prem"><svg width="58" height="48" viewBox="0 0 58 48" aria-hidden="true" style="flex:none"><path d="M10 37L5 16l14 11L29 6l10 21 14-11-5 21z" fill="#5c0b12" stroke="#ff3b45" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 41q18-4 36 0" fill="none" stroke="#ff3b45" stroke-width="3" stroke-linecap="round"/><g fill="#ff7a7f"><circle cx="5" cy="15" r="2.5"/><circle cx="29" cy="4.5" r="3"/><circle cx="53" cy="15" r="2.5"/></g></svg><div><strong>GO PREMIUM</strong><span class="mut">Priority booking and member rates.</span></div><a class="gbtn" href="#premium">Upgrade now →</a></div>${foot}</div>`,
@@ -453,6 +461,9 @@ function fillForm(l) {
   document.querySelectorAll('.m-pay').forEach(c => c.checked = !!l?.payments?.includes(c.value));
   document.querySelectorAll('input[name="m-park"]').forEach(c => c.checked = (c.value === 'yes' && l?.parking === true) || (c.value === 'no' && l?.parking === false));
   const b = $('#m-banner'); if (b) b.value = '';
+  const mp = $('#m-photos'); if (mp) mp.value = '';
+  const pp = $('#m-pprev'); if (pp) pp.innerHTML = (l?.photos || []).map(x => `<img src="${esc(pub('banners', x))}" alt="">`).join('');
+  const np = $('#m-nophotos'); if (np) { np.checked = false; $('#m-nophotos-l').hidden = !(l?.photos || []).length; }
   const p = $('#m-prev'); if (p) { const u = l?.banner_path ? pub('banners', l.banner_path) : ''; p.hidden = !u; if (u) p.src = u; else p.removeAttribute('src'); }
   if ($('#m-lat')) setPin(l?.lat != null ? { lat: l.lat, lng: l.lng } : null, false);
   const t = $('#eft'); if (t) t.textContent = l ? 'Edit listing' : 'Add your business';
@@ -570,6 +581,12 @@ async function setListing(id, patch, msg) {
 
 document.addEventListener('click', async e => {
   const t = e.target.closest('button,[data-go]'); if (!t) return; const d = t.dataset;
+  if (d.disc) { const l = S.L[d.disc]; if (!l) return; const p = pics(l); const v = document.createElement('div'); v.className = 'dview'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', l.name || 'Photos');
+    v.innerHTML = `<div class="dvtop"><strong>${esc(l.name || 'Listing')}</strong><button class="dvx" data-dvclose aria-label="Close">✕</button></div><div class="dvbar">${p.map(() => '<i></i>').join('')}</div><div class="dvimgs">${p.map((x, i) => `<img src="${esc(pub('banners', x))}" alt="Photo ${i + 1} of ${p.length}">`).join('')}</div><div class="dvfoot"><span class="mut">${esc(l.city || '')}${p.length > 1 ? ' · swipe for more' : ''}</span><a class="gbtn solid" href="#listing-${esc(l.id)}" data-dvclose>View listing</a></div>`;
+    document.body.append(v); document.body.style.overflow = 'hidden';
+    const bar = [...v.querySelectorAll('.dvbar i')], im = v.querySelector('.dvimgs'); const mark = () => { const k = Math.round(im.scrollLeft / Math.max(1, im.clientWidth)); bar.forEach((b, i) => b.classList.toggle('on', i <= k)); }; im.addEventListener('scroll', mark, { passive: true }); mark();
+    v.addEventListener('click', ev => { if (ev.target.closest('[data-dvclose]') || ev.target === v) { v.remove(); document.body.style.overflow = ''; } });
+    return; }
   if (d.fav !== undefined) return toggleFav(d.fav);
   if (d.favbig !== undefined) return toggleFav(d.favbig);
   if (d.go) return go(d.go);
@@ -578,7 +595,7 @@ document.addEventListener('click', async e => {
   if (d.tab) { S.acctTab = d.tab; return refresh(); }
   if (d.delacct) {
     if (d.delacct === 'ask' || d.delacct === 'no') { S.delAcct = d.delacct === 'ask'; return refresh(); }
-    const mine = all().filter(l => l.owner === S.user.id && l.banner_path).map(l => l.banner_path);
+    const mine = all().filter(l => l.owner === S.user.id).flatMap(pics);
     if (mine.length) await sb.storage.from('banners').remove(mine).catch(() => {});
     const { error } = await sb.rpc('delete_my_account');
     if (error) return toast(friendly(error));
@@ -612,7 +629,7 @@ document.addEventListener('click', async e => {
     const l = S.L[d.delyes]; S.del = null;
     const { error } = await sb.from('listings').delete().eq('id', d.delyes);
     if (error) return toast(friendly(error));
-    if (l?.banner_path) sb.storage.from('banners').remove([l.banner_path]).catch(() => {});
+    if (l && pics(l).length) sb.storage.from('banners').remove(pics(l)).catch(() => {});
     if (S.edit === d.delyes) { S.edit = null; fillForm(null); }
     toast('Listing deleted'); return load();
   }
@@ -657,6 +674,7 @@ document.addEventListener('change', async e => {
       S.profile = { ...S.profile, avatar_path: path }; S.avatars[S.user.id] = path; toast('Picture updated'); refresh();
     } catch (err) { toast(friendly(err)); }
   }
+  if (el.id === 'm-photos') { const fs = [...el.files].slice(0, 3); if (el.files.length > 3) toast('Only the first 3 photos will be used.'); $('#m-pprev').innerHTML = fs.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join(''); }
   if (el.id === 'm-banner' && el.files[0]) { const p = $('#m-prev'); p.src = URL.createObjectURL(el.files[0]); p.hidden = false; }
   if (el.dataset.sitepic && el.files[0]) {
     const key = el.dataset.sitepic; toast('Uploading photo…');
@@ -777,6 +795,18 @@ document.addEventListener('submit', async e => {
         if (banner_path) sb.storage.from('banners').remove([banner_path]).catch(() => {});
         banner_path = path;
       }
+      const oldPhotos = editing?.photos || []; let photos = oldPhotos;
+      const pfiles = [...($('#m-photos')?.files || [])].slice(0, 3);
+      if (pfiles.length || $('#m-nophotos')?.checked) {
+        photos = [];
+        for (const [i, f] of pfiles.entries()) {
+          const pb = await shrink(f);
+          const pth = S.user.id + '/' + id + '-p' + i + '-' + Date.now() + '.jpg';
+          const u2 = await sb.storage.from('banners').upload(pth, pb, { contentType: 'image/jpeg' });
+          if (u2.error) throw u2.error;
+          photos.push(pth);
+        }
+      }
       let lat = parseFloat($('#m-lat').value), lng = parseFloat($('#m-lng').value);
       const addrChanged = !editing || ['addr', 'city', 'zip'].some(k => (editing[k] || '') !== v(k));
       if (!S.pinMoved && (addrChanged || isNaN(lat))) { const ll = await geocode(addrQuery()); if (ll) { lat = ll.lat; lng = ll.lng; } else if (addrChanged) { lat = NaN; lng = NaN; } }
@@ -784,8 +814,10 @@ document.addEventListener('submit', async e => {
       const payments = [...document.querySelectorAll('.m-pay:checked')].map(c => c.value).filter(p => PAYS.includes(p));
       const pk = document.querySelector('input[name="m-park"]:checked')?.value;
       const doc = { ...coords, payments, pay_other: null, parking: pk === 'yes' ? true : pk === 'no' ? false : null, name: v('name'), category: v('cat'), city: v('city'), area: v('area') || null, zip: v('zip') || null, addr: v('addr') || null, phone: v('phone') || null, hours: v('hours') || null, about: v('about') || null, banner_path, licensed: true };
+      if (photos !== oldPhotos) doc.photos = photos;
       const res = editing ? await sb.from('listings').update(doc).eq('id', id) : await sb.from('listings').insert({ id, ...doc });
-      if (res.error) throw res.error;
+      if (res.error) { if (/photos/.test(res.error.message || '')) throw new Error('Extra photos need a one-time database update. Ask the site owner to run the photo setup in Supabase.'); throw res.error; }
+      if (photos !== oldPhotos) { const gone = oldPhotos.filter(x => !photos.includes(x)); if (gone.length) sb.storage.from('banners').remove(gone).catch(() => {}); }
       toast(S.admin ? 'Saved' : editing ? 'Saved. Your changes are live.' : S.settings.auto_publish ? 'Your listing is live, marked Unverified until we check it.' : 'Sent for review. It shows to the public once verified.');
       S.edit = null; S.pinMoved = false; fillForm(null); await load();
       if (coords.lat == null) toast('Saved, but we couldn\'t place it on the map. Edit it and tap the map to add a pin.');
