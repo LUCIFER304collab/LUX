@@ -67,6 +67,7 @@ const terms = `
 <li>San Diego: Rufustelestrat, CC BY 2.5</li>
 <li>Las Vegas: Michael Rehfeldt, CC BY 2.0</li>
 <li>Glendale: Busition, CC BY 4.0</li>
+<li>Montebello: Lebite, public domain</li>
 </ul>`;
 
 const privacy = `
