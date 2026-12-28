@@ -10,3 +10,5 @@ window.LUX_CONFIG = {
   PREMIUM_CHECKOUT_URL: "",
   PREMIUM_PRICE_TEXT: "$25 a month"   // shown on the Premium page; change it here
 };
+
+document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'legal.js'; document.body.append(s); });
