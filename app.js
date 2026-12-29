@@ -148,12 +148,9 @@ const fills = {
     const a = nearby();
     const next = RADII.find(r => r > S.radius);
     const inN = a.filter(x => !x.out).length, outN = a.length - inN;
-    el.innerHTML = (a.length ? `<p class="mut">${inN} within ${fmtMi(S.radius)}${outN ? `, plus ${outN} just outside` : ''}, closest first.</p><div class="grid">${a.map(x => card(x.l, x.d)).join('')}</div>`
+    const chipsHtml = `<div class="chips" role="group" aria-label="Distance">${RADII.map(r => `<button class="chip" data-radius="${r}" aria-pressed="${S.radius === r}">${r} mi</button>`).join('')}</div><label class="ringctl"><span>Ring size <b id="ringval">${fmtMi(S.radius)}</b></span><input type="range" id="ring" min="0" max="${STEPS.length - 1}" step="1" value="${stepIdx(S.radius)}" aria-label="Ring size in miles"></label>`;
+    el.innerHTML = chipsHtml + (a.length ? `<p class="mut">${inN} within ${fmtMi(S.radius)}${outN ? `, plus ${outN} just outside` : ''}, closest first.</p><div class="grid">${a.map(x => card(x.l, x.d)).join('')}</div>`
       : `<div class="empty">No listings within ${fmtMi(S.radius)} of you.${next ? ` <button class="linkbtn" data-radius="${next}">Show within ${next} mi</button>` : ' Try searching by city or ZIP.'}</div>`);
-  },
-  ringbar: el => {
-    if (!S.near) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="ringbar"><label class="ringctl"><span>Ring size <b id="ringval">${fmtMi(S.radius)}</b><em>Slide, or drag the ↔ on the ring</em></span><input type="range" id="ring" min="0" max="${STEPS.length - 1}" step="1" value="${stepIdx(S.radius)}" aria-label="Ring size in miles"></label><div class="chips" role="group" aria-label="Distance">${RADII.map(r => `<button class="chip" data-radius="${r}" aria-pressed="${S.radius === r}">${r} mi</button>`).join('')}</div></div>`;
   },
   citygrid: el => el.innerHTML = '<div class="cgrid">' + cityNames().map(cityTile).join('') + '</div>',
   account: el => {
@@ -350,11 +347,45 @@ function initMap() {
   tiles(S.map);
   S.layer = window.L.layerGroup().addTo(S.map);
   el.insertAdjacentHTML('beforeend', '<div class="hudgrid" aria-hidden="true"></div><div class="hudhdr" aria-hidden="true"><span>LUX · MAP SCAN</span><span>' + (S.near ? 'TRACKING' : 'LIVE') + '</span></div>');
+  S.resize = false;
+  // "Resize circle" button, right under the + and - zoom buttons. Shown only with Near me on.
+  const Ctl = window.L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = window.L.DomUtil.create('div', 'leaflet-bar ringbtnbar');
+    d.innerHTML = '<a href="#" role="button" class="ringbtn" title="Resize circle" aria-label="Resize circle" aria-pressed="false">◎</a>';
+    window.L.DomEvent.disableClickPropagation(d);
+    d.firstChild.addEventListener('click', e => { e.preventDefault(); setResize(!S.resize); });
+    return d;
+  } });
+  S.ringCtl = new Ctl().addTo(S.map);
+  pinchRing(el);
   drawMarkers(true);
+}
+function setResize(on) {
+  S.resize = !!on && !!S.near;
+  const m = S.map; if (!m) return;
+  const b = m.getContainer().querySelector('.ringbtn'); if (b) b.setAttribute('aria-pressed', String(S.resize));
+  m.getContainer().classList.toggle('resizing', S.resize);
+  ['touchZoom', 'dragging', 'doubleClickZoom'].forEach(k => m[k] && m[k][S.resize ? 'disable' : 'enable']());
+  if (S.resize) toast('Pinch the map to make the circle bigger or smaller. Tap ◎ again when you\'re done.');
+}
+// Two-finger pinch resizes the Near me circle while the resize button is on.
+function pinchRing(el) {
+  let d0 = 0, r0 = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  el.addEventListener('touchstart', e => { if (S.resize && e.touches.length === 2) { d0 = dist(e.touches); r0 = S.radius; e.preventDefault(); } }, { passive: false });
+  el.addEventListener('touchmove', e => {
+    if (!S.resize) return; e.preventDefault();
+    if (e.touches.length !== 2 || !d0) return;
+    const r = STEPS[stepIdx(Math.min(25, Math.max(0.25, r0 * dist(e.touches) / d0)))];
+    if (r !== S.radius) { S.radius = r; if (S.ring) S.ring.setRadius(r * 1609.34); syncRing(); }
+  }, { passive: false });
+  el.addEventListener('touchend', e => { if (S.resize && d0 && e.touches.length < 2) { d0 = 0; drawMarkers(false); const nl = $('[data-r="near"]'); if (nl) fills.near(nl); } });
+  ['gesturestart', 'gesturechange'].forEach(t => el.addEventListener(t, e => { if (S.resize) e.preventDefault(); }, { passive: false }));
 }
 function drawMarkers(fit) {
   if (!S.map || !S.layer) return;
-  const L = window.L; S.layer.clearLayers(); const pts = [];
+  const L = window.L; S.layer.clearLayers(); const pts = []; S.ring = null;
+  S.map.getContainer().classList.toggle('neron', !!S.near);
   Object.entries(CITY_LL).forEach(([c, ll]) => {
     const n = list().filter(l => inCity(l, c)).length;
     const m = L.marker(ll, { icon: pinIcon('city'), title: c, keyboard: true }).addTo(S.layer);
@@ -365,13 +396,13 @@ function drawMarkers(fit) {
   shown.forEach(({ l, d }) => {
     const on = S.sel === l.id; if (on) sel = { l, d };
     const m = L.marker([l.lat, l.lng], { icon: pinIcon(on ? 'sel' : ''), title: l.name, keyboard: true, zIndexOffset: on ? 1000 : 0 }).addTo(S.layer);
-    m.bindTooltip(l.name + (d != null ? ' · ' + d.toFixed(1) + ' mi' : ''), { direction: 'top', className: 'hudtag', offset: [0, -12], permanent: on });
+    m.bindTooltip(`<a class="taglink" href="#listing-${esc(l.id)}">${esc(l.name)}${d != null ? ' · ' + d.toFixed(1) + ' mi' : ''} <span aria-hidden="true">›</span></a>`, { direction: 'top', className: 'hudtag', offset: [0, -12], permanent: on, interactive: true });
     m.on('click', () => selectPin(l.id));
   });
   if (S.near) {
     const me = [S.near.lat, S.near.lng];
     L.marker(me, { icon: youIcon(), title: 'You are here', zIndexOffset: 2000, interactive: false }).addTo(S.layer);
-    const c = L.circle(me, { radius: S.radius * 1609.34, color: '#5ee7ff', weight: 1, dashArray: '4 6', fillOpacity: 0.04, interactive: false }).addTo(S.layer);
+    const c = S.ring = L.circle(me, { radius: S.radius * 1609.34, color: '#5ee7ff', weight: 1, dashArray: '4 6', fillOpacity: 0.04, interactive: false }).addTo(S.layer);
     // Drag handle on the ring's edge: resizes the ring by touch, in step with the slider.
     const edge = [me[0], me[1] + S.radius / (69.172 * Math.cos(me[0] * Math.PI / 180))];
     const hd = L.marker(edge, { icon: L.divIcon({ className: 'ringhandle', html: '<i>↔</i>', iconSize: [34, 34], iconAnchor: [17, 17] }), draggable: true, zIndexOffset: 3000, title: 'Drag to resize the ring', keyboard: false }).addTo(S.layer);
@@ -505,7 +536,7 @@ const views = {
   alerts: () => wrapPage('Alerts', S.user ? '<p class="mut">News from the places on your favorites list: updates they post and changes to their listing.</p><div data-r="alertsList"></div>' : needLogin('get alerts from your favorite places')),
   favorites: () => wrapPage('Favorites', `<p class="mut">${S.user ? 'Saved to your account, so they follow you to any device.' : 'Saved on this device. <a href="#account">Create a free account</a> to keep them on all your devices.'} Up to ${FAV_MAX} places.</p><div data-r="favs" style="margin-top:14px"></div>`),
   listing: id => `<div class="wrap page"><div data-r="detail" data-id="${esc(id)}"></div>${foot}</div>`,
-  map: () => wrapPage('Map', `<div class="acts" style="margin:6px 0 12px"><button class="gbtn solid" data-nearme>Near me</button><a class="gbtn" href="#cities">Browse cities</a></div><p class="mut" style="margin:0 0 10px">Tap Near me to see the closest listings. Your location stays on your device and isn't saved.</p><div data-r="ringbar"></div><div class="hud"><div id="lmap" class="lmap hudmap" data-r="lmap" role="region" aria-label="Map of listings"></div><aside class="hudpanel" data-r="hudlist" aria-label="Listings on the map"></aside></div><div data-r="near" style="margin-top:16px"></div>`),
+  map: () => wrapPage('Map', `<div class="acts" style="margin:6px 0 12px"><button class="gbtn solid" data-nearme>Near me</button><a class="gbtn" href="#cities">Browse cities</a></div><p class="mut" style="margin:0 0 10px">Tap Near me to see the closest listings. Your location stays on your device and isn't saved.</p><div class="hud"><div id="lmap" class="lmap hudmap" data-r="lmap" role="region" aria-label="Map of listings"></div><aside class="hudpanel" data-r="hudlist" aria-label="Listings on the map"></aside></div><div data-r="near" style="margin-top:16px"></div>`),
   messages: () => wrapPage('Messages', S.user ? '<p class="mut">Your conversations with businesses and visitors. Only the two of you, and the site owner for safety, can read them.</p><div data-r="inbox"></div>' : needLogin('message businesses')),
   chat: id => `<div class="wrap page">${S.user ? `<div data-r="chat" data-id="${esc(id)}"></div>` : needLogin('read your messages')}${foot}</div>`,
   // Premium: shows only to signed-in people. Payments stay off until PREMIUM_CHECKOUT_URL
