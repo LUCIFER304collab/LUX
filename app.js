@@ -137,6 +137,12 @@ const fills = {
   },
   everything: el => { const a = all(); el.innerHTML = a.length ? a.map(row).join('') : '<div class="empty">No listings yet.</div>'; },
   lmap: () => drawMarkers(),
+  hudlist: el => {
+    const a = hudItems();
+    const head = `<div class="hudh"><span>${S.near ? 'NEAR YOU · ' + S.radius + ' MI' : 'ON THE MAP'}</span><span>${a.length}</span></div>`;
+    if (!a.length) { el.innerHTML = head + `<p class="hudempty">${S.near ? 'Nothing pinned within ' + S.radius + ' mi yet.' : 'No pinned listings yet.'}</p>`; return; }
+    el.innerHTML = head + '<ol class="hudl">' + a.map(({ l, d }) => `<li><button class="hudi${S.sel === l.id ? ' on' : ''}" data-hudsel="${esc(l.id)}"><span class="hn">${esc(l.name)}</span><span class="hd">${d != null ? d.toFixed(1) + ' mi' : esc(l.area || l.city)}</span></button>${S.sel === l.id ? `<a class="hudgo" href="#listing-${esc(l.id)}">Open listing ›</a>${S.near ? '' : '<p class="hudtip">Tap Near me to trace a line from you.</p>'}` : ''}</li>`).join('') + '</ol>';
+  },
   near: el => {
     if (!S.near) { el.innerHTML = ''; return; }
     const a = nearby();
@@ -317,9 +323,13 @@ async function startChat(listingId) {
 // ---------- Maps (Leaflet + OpenStreetMap) ----------
 // Approximate city centers, used to frame the map.
 const CITY_LL = { 'Los Angeles': [34.0522, -118.2437], 'San Diego': [32.7157, -117.1611], 'Las Vegas': [36.1699, -115.1398], 'East LA': [34.0239, -118.1720], 'Glendale': [34.1425, -118.2551], 'Monterey Park': [34.0625, -118.1228], 'Montebello': [34.0165, -118.1138] };
-const TILE = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-const pinIcon = cls => window.L.divIcon({ className: 'pinicon ' + (cls || ''), iconSize: [22, 22], iconAnchor: [11, 11] });
+// Free dark basemap (CARTO), tinted to a blue tracker look in style.css.
+const TILE = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
+const tiles = m => window.L.tileLayer(TILE, { maxZoom: 19, subdomains: 'abcd', attribution: ATTR }).addTo(m);
+const pinIcon = cls => window.L.divIcon({ className: 'pinicon ' + (cls || ''), html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
+const youIcon = () => window.L.divIcon({ className: 'youicon', html: '<i></i><b>YOU</b>', iconSize: [24, 24], iconAnchor: [12, 12] });
+const hudItems = () => S.near ? nearby() : list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: null }));
 const RADII = [0.5, 1, 5, 10, 25];
 const nearby = () => list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: miles(S.near, l) })).filter(x => x.d <= S.radius).sort((x, y) => x.d - y.d);
 const miles = (a, l) => { const R = 3958.8, r = x => x * Math.PI / 180; const dLat = r(l.lat - a.lat), dLng = r(l.lng - a.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(l.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
@@ -328,8 +338,9 @@ function initMap() {
   const el = $('#lmap'); if (!el) return;
   if (!window.L) { el.innerHTML = '<div class="empty">The map couldn\'t load. Check your connection and refresh.</div>'; return; }
   S.map = window.L.map(el, { scrollWheelZoom: false }).setView([34.05, -118.0], 8);
-  window.L.tileLayer(TILE, { maxZoom: 19, attribution: ATTR }).addTo(S.map);
+  tiles(S.map);
   S.layer = window.L.layerGroup().addTo(S.map);
+  el.insertAdjacentHTML('beforeend', '<div class="hudgrid" aria-hidden="true"></div><div class="hudhdr" aria-hidden="true"><span>LUX · MAP SCAN</span><span>' + (S.near ? 'TRACKING' : 'LIVE') + '</span></div>');
   drawMarkers(true);
 }
 function drawMarkers(fit) {
@@ -338,19 +349,33 @@ function drawMarkers(fit) {
   Object.entries(CITY_LL).forEach(([c, ll]) => {
     const n = list().filter(l => inCity(l, c)).length;
     const m = L.marker(ll, { icon: pinIcon('city'), title: c, keyboard: true }).addTo(S.layer);
+    m.bindTooltip(c + ' · ' + n, { direction: 'top', className: 'hudtag city', offset: [0, -10] });
     const div = document.createElement('div'); const a = document.createElement('a'); a.href = '#city-' + slug(c); a.textContent = c; const sp = document.createElement('span'); sp.textContent = ' · ' + n + (n === 1 ? ' listing' : ' listings'); div.append(a, sp); m.bindPopup(div); pts.push(ll);
   });
-  const shown = S.near ? nearby() : list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: null }));
+  const shown = hudItems(); let sel = null;
   shown.forEach(({ l, d }) => {
-    const m = L.marker([l.lat, l.lng], { icon: pinIcon(), title: l.name, keyboard: true }).addTo(S.layer);
-    const div = document.createElement('div'); const a = document.createElement('a'); a.href = '#listing-' + l.id; a.textContent = l.name; const sp = document.createElement('div'); sp.textContent = (d != null ? d.toFixed(1) + ' mi away · ' : '') + place(l); div.append(a, sp); m.bindPopup(div);
+    const on = S.sel === l.id; if (on) sel = { l, d };
+    const m = L.marker([l.lat, l.lng], { icon: pinIcon(on ? 'sel' : ''), title: l.name, keyboard: true, zIndexOffset: on ? 1000 : 0 }).addTo(S.layer);
+    m.bindTooltip(l.name + (d != null ? ' · ' + d.toFixed(1) + ' mi' : ''), { direction: 'top', className: 'hudtag', offset: [0, -12], permanent: on });
+    m.on('click', () => selectPin(l.id));
   });
   if (S.near) {
-    L.marker([S.near.lat, S.near.lng], { icon: pinIcon('me'), title: 'You are here' }).addTo(S.layer).bindPopup('You are here');
-    const c = L.circle([S.near.lat, S.near.lng], { radius: S.radius * 1609.34, color: '#e3343c', weight: 1, fillOpacity: 0.06 }).addTo(S.layer);
-    S.map.fitBounds(c.getBounds(), { padding: [16, 16] });
+    const me = [S.near.lat, S.near.lng];
+    L.marker(me, { icon: youIcon(), title: 'You are here', zIndexOffset: 2000, interactive: false }).addTo(S.layer);
+    const c = L.circle(me, { radius: S.radius * 1609.34, color: '#5ee7ff', weight: 1, dashArray: '4 6', fillOpacity: 0.04, interactive: false }).addTo(S.layer);
+    if (sel) {
+      const t = [sel.l.lat, sel.l.lng], dy = t[0] - me[0], dx = t[1] - me[1], len = Math.hypot(dx, dy) || 1e-9, w = len * 0.09, px = -dy / len * w, py = dx / len * w;
+      L.polygon([me, [t[0] + py, t[1] + px], [t[0] - py, t[1] - px]], { className: 'cone', color: '#7fe9ff', weight: 1, opacity: 0.45, fillColor: '#5ee7ff', fillOpacity: 0.18, interactive: false }).addTo(S.layer);
+      L.tooltip({ permanent: true, direction: 'center', className: 'beamtag', interactive: false }).setLatLng([(me[0] + t[0]) / 2, (me[1] + t[1]) / 2]).setContent(sel.d.toFixed(1) + ' MI').addTo(S.layer);
+      S.map.fitBounds([me, t], { padding: [70, 70], maxZoom: 16 });
+    } else S.map.fitBounds(c.getBounds(), { padding: [16, 16] });
   }
   if (fit && !S.near) S.map.fitBounds(pts, { padding: [24, 24] });
+}
+function selectPin(id) {
+  S.sel = id; drawMarkers(false);
+  const l = S.L[id]; if (l && S.map && !S.near) S.map.setView([l.lat, l.lng], Math.max(S.map.getZoom(), 14));
+  const el = $('[data-r="hudlist"]'); if (el) fills.hudlist(el);
 }
 function nearMe() {
   if (!navigator.geolocation) return toast('This browser can\'t share your location. Search by city or ZIP instead.');
@@ -360,6 +385,7 @@ function nearMe() {
     if (S.route !== 'map') return go('map');
     refresh();
   }, () => {
+    if (S.route === 'map') return toast('Location is off, so the map shows every pinned listing instead.');
     toast('Location is off, so search by city or ZIP instead.');
     if (S.route !== 'home') go('home'); setTimeout(() => $('#q')?.focus(), 50);
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
@@ -384,14 +410,14 @@ function initDetailMap(l) {
   if (S.dmap) { S.dmap.remove(); S.dmap = null; }
   const el = $('#dmap'); if (!el || !window.L) { if (el) el.hidden = true; return; }
   S.dmap = window.L.map(el, { scrollWheelZoom: false, dragging: !window.L.Browser?.mobile }).setView([l.lat, l.lng], 15);
-  window.L.tileLayer(TILE, { maxZoom: 19, attribution: ATTR }).addTo(S.dmap);
+  tiles(S.dmap);
   window.L.marker([l.lat, l.lng], { icon: pinIcon(), title: l.name }).addTo(S.dmap);
 }
 function initFormMap(l) {
   const el = $('#fmap'); if (!el) return;
   if (!window.L) { el.hidden = true; return; }
   S.fmap = window.L.map(el, { scrollWheelZoom: false }).setView(CITY_LL[l?.city] || [34.05, -118.2], l?.lat != null ? 16 : 10);
-  window.L.tileLayer(TILE, { maxZoom: 19, attribution: ATTR }).addTo(S.fmap);
+  tiles(S.fmap);
   S.fmap.on('click', e => { setPin({ lat: e.latlng.lat, lng: e.latlng.lng }, true); $('#pinnote').textContent = 'Pin placed. Save to keep this spot.'; });
   setPin(l?.lat != null ? { lat: l.lat, lng: l.lng } : null, false);
 }
@@ -443,7 +469,7 @@ const views = {
   alerts: () => wrapPage('Alerts', S.user ? '<p class="mut">News from the places on your favorites list: updates they post and changes to their listing.</p><div data-r="alertsList"></div>' : needLogin('get alerts from your favorite places')),
   favorites: () => wrapPage('Favorites', `<p class="mut">${S.user ? 'Saved to your account, so they follow you to any device.' : 'Saved on this device. <a href="#account">Create a free account</a> to keep them on all your devices.'} Up to ${FAV_MAX} places.</p><div data-r="favs" style="margin-top:14px"></div>`),
   listing: id => `<div class="wrap page"><div data-r="detail" data-id="${esc(id)}"></div>${foot}</div>`,
-  map: () => wrapPage('Map', `<div class="acts" style="margin:6px 0 12px"><button class="gbtn solid" data-nearme>Near me</button><a class="gbtn" href="#cities">Browse cities</a></div><p class="mut" style="margin:0 0 10px">Tap Near me to see the closest listings. Your location stays on your device and isn't saved.</p><div id="lmap" class="lmap" data-r="lmap" role="region" aria-label="Map of listings"></div><div data-r="near" style="margin-top:16px"></div>`),
+  map: () => wrapPage('Map', `<div class="acts" style="margin:6px 0 12px"><button class="gbtn solid" data-nearme>Near me</button><a class="gbtn" href="#cities">Browse cities</a></div><p class="mut" style="margin:0 0 10px">Tap Near me to see the closest listings. Your location stays on your device and isn't saved.</p><div class="hud"><div id="lmap" class="lmap hudmap" data-r="lmap" role="region" aria-label="Map of listings"></div><aside class="hudpanel" data-r="hudlist" aria-label="Listings on the map"></aside></div><div data-r="near" style="margin-top:16px"></div>`),
   messages: () => wrapPage('Messages', S.user ? '<p class="mut">Your conversations with businesses and visitors. Only the two of you, and the site owner for safety, can read them.</p><div data-r="inbox"></div>' : needLogin('message businesses')),
   chat: id => `<div class="wrap page">${S.user ? `<div data-r="chat" data-id="${esc(id)}"></div>` : needLogin('read your messages')}${foot}</div>`,
   // Premium: shows only to signed-in people. Payments stay off until PREMIUM_CHECKOUT_URL
@@ -610,6 +636,7 @@ document.addEventListener('click', async e => {
     S.delAcct = false; await sb.auth.signOut(); toast('Your account was deleted.'); return go('home');
   }
   if (d.nearme !== undefined) return nearMe();
+  if (d.hudsel !== undefined) return selectPin(d.hudsel);
   if (d.msg) return startChat(d.msg);
   if (d.banask) { S.banAsk = d.banask; return refresh(); }
   if (d.banno !== undefined) { S.banAsk = null; return refresh(); }
