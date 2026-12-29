@@ -337,15 +337,8 @@ const CITY_LL = { 'Los Angeles': [34.0522, -118.2437], 'San Diego': [32.7157, -1
 // Free OpenStreetMap tiles, turned into a dark blue tracker look by a CSS filter in style.css.
 const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
-// Tiles drawn at twice their size (512 px from the next zoom out), so street names on the map read bigger.
-const tiles = m => {
-  const o = { maxZoom: 19 }; // tiles at their own size, so letters stay sharp on phone screens
-  const t = window.L.tileLayer(TILE, { ...o, attribution: ATTR }).addTo(m);
-  // Same tiles again on top, cut down to just the place names and blended in as white, so names read clearly over the blue.
-  if (!m.getPane('names')) { const p = m.createPane('names'); p.style.zIndex = 210; p.style.pointerEvents = 'none'; }
-  window.L.tileLayer(TILE, { ...o, pane: 'names' }).addTo(m);
-  return t;
-};
+// Map tiles at their own size, so the letters stay small and sharp on phone screens.
+const tiles = m => window.L.tileLayer(TILE, { maxZoom: 19, attribution: ATTR }).addTo(m);
 const pinIcon = cls => window.L.divIcon({ className: 'pinicon ' + (cls || ''), html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
 const youIcon = () => window.L.divIcon({ className: 'youicon', html: '<i></i><b>YOU</b>', iconSize: [24, 24], iconAnchor: [12, 12] });
 const hudItems = () => S.near ? nearby() : list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: null }));
