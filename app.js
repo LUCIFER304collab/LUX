@@ -338,10 +338,11 @@ const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 // Tiles drawn at twice their size (512 px from the next zoom out), so street names on the map read bigger.
 const tiles = m => {
-  const t = window.L.tileLayer(TILE, { tileSize: 512, zoomOffset: -1, minZoom: 1, maxZoom: 19, attribution: ATTR }).addTo(m);
-  // Blue tint laid over the gray tiles with an "overlay" blend: dark stays dark, roads turn blue, and names stay near white.
-  if (!m.getPane('tint')) { const p = m.createPane('tint'); p.style.zIndex = 250; p.style.pointerEvents = 'none'; }
-  window.L.rectangle([[-85, -180], [85, 180]], { pane: 'tint', renderer: window.L.svg({ pane: 'tint', padding: 1 }), stroke: false, fillColor: '#1f6bff', fillOpacity: 1, interactive: false, className: 'tintrect' }).addTo(m);
+  const o = { tileSize: 512, zoomOffset: -1, minZoom: 1, maxZoom: 19 };
+  const t = window.L.tileLayer(TILE, { ...o, attribution: ATTR }).addTo(m);
+  // Same tiles again on top, cut down to just the place names and blended in as white, so names read clearly over the blue.
+  if (!m.getPane('names')) { const p = m.createPane('names'); p.style.zIndex = 210; p.style.pointerEvents = 'none'; }
+  window.L.tileLayer(TILE, { ...o, pane: 'names' }).addTo(m);
   return t;
 };
 const pinIcon = cls => window.L.divIcon({ className: 'pinicon ' + (cls || ''), html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
