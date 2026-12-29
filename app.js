@@ -268,6 +268,15 @@ async function loadAlerts() {
   const u = ids.length ? await sb.from('listing_updates').select('id,listing_id,body,created_at').in('listing_id', ids).gte('created_at', since).order('created_at', { ascending: false }).limit(50) : { data: [] };
   const items = (u.data || []).map(x => ({ id: 'u' + x.id, listing_id: x.listing_id, text: x.body, at: x.created_at, kind: 'update' }));
   ids.forEach(id => { const l = S.L[id]; if (l.updated_at && Date.parse(l.updated_at) > Date.parse(since) && Date.parse(l.updated_at) > Date.parse(l.created_at || 0) + 60000) items.push({ id: 'c' + id + l.updated_at, listing_id: id, text: 'Changed its listing details.', at: l.updated_at, kind: 'change' }); });
+  // New reviews and business replies on favorite places (not your own reviews).
+  if (ids.length) {
+    const [nr, rp] = await Promise.all([
+      sb.from('reviews').select('id,listing_id,author,rating,created_at').in('listing_id', ids).gte('created_at', since).neq('author', S.user.id).order('created_at', { ascending: false }).limit(50),
+      sb.from('reviews').select('id,listing_id,reply_at').in('listing_id', ids).gte('reply_at', since).not('reply', 'is', null).order('reply_at', { ascending: false }).limit(50)
+    ]);
+    (nr.data || []).forEach(x => items.push({ id: 'r' + x.id, listing_id: x.listing_id, text: 'New ' + x.rating + '-star review.', at: x.created_at, kind: 'review' }));
+    (rp.data || []).forEach(x => items.push({ id: 'p' + x.id + x.reply_at, listing_id: x.listing_id, text: 'The business replied to a review.', at: x.reply_at, kind: 'reply' }));
+  }
   S.alerts = items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 50);
   bell();
 }
