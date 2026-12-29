@@ -339,7 +339,7 @@ const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 // Tiles drawn at twice their size (512 px from the next zoom out), so street names on the map read bigger.
 const tiles = m => {
-  const o = { tileSize: 512, zoomOffset: -1, minZoom: 1, maxZoom: 19 };
+  const o = { maxZoom: 19 }; // tiles at their own size, so letters stay sharp on phone screens
   const t = window.L.tileLayer(TILE, { ...o, attribution: ATTR }).addTo(m);
   // Same tiles again on top, cut down to just the place names and blended in as white, so names read clearly over the blue.
   if (!m.getPane('names')) { const p = m.createPane('names'); p.style.zIndex = 210; p.style.pointerEvents = 'none'; }
