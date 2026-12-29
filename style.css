@@ -225,7 +225,7 @@ section[hidden]{display:none}
 .leaflet-tooltip-top.hudtag.city::before{border-top-color:#ffd23f}
 .leaflet-tooltip.beamtag{background:rgba(2,10,22,.75);border:1px solid rgba(94,231,255,.6);color:#7fe9ff;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;border-radius:2px;box-shadow:none;padding:4px 6px}
 .leaflet-tooltip.beamtag::before{display:none}
-.trace{filter:drop-shadow(0 0 2px rgba(255,43,58,.9))}
+.trace{filter:drop-shadow(0 0 2px rgba(255,43,58,.5))}
 .tring{stroke-dasharray:22 8;filter:drop-shadow(0 0 1.5px #5ee7ff);animation:tspin 6s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes tspin{to{transform:rotate(360deg)}}
 .hud{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px;align-items:start}
