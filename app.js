@@ -203,7 +203,7 @@ const fills = {
     ${!S.user ? '<p class="note"><a href="#account">Log in or sign up</a> to write a review.</p>' : ownsListing && !S.admin ? '' : mine && !S.editRev ? '' : locked() && !mine ? '<p class="note">Writing reviews is a Premium perk. <a href="#premium">Go Premium</a>.</p>' : form(S.editRev ? mine : null)}
     ${shown.map(r => `<div class="rev"><div>${avatar(r.author, S.names[r.author])}<b>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</b> <span class="mut">${esc(S.names[r.author] || 'Member')} · ${esc(new Date(r.created_at).toLocaleDateString())}</span>${r.by_admin ? ' <span class="pill ownerpill">Owner of LUX</span>' : ''}</div>${r.body ? `<p>${esc(r.body)}</p>` : ''}
       ${r.reply ? `<div class="reply"><span class="mut">Reply from the business</span><p>${esc(r.reply)}</p></div>` : ''}
-      ${ownsListing ? `<form class="replyf" data-rev="${esc(r.id)}"><textarea aria-label="Reply" maxlength="1000" placeholder="Write a public reply…">${esc(r.reply || '')}</textarea><button class="sbtn">${r.reply ? 'Update reply' : 'Reply'}</button></form>` : ''}
+      ${ownsListing && r.author !== me ? `<form class="replyf" data-rev="${esc(r.id)}"><textarea aria-label="Reply" maxlength="1000" placeholder="Write a public reply…">${esc(r.reply || '')}</textarea><button class="sbtn">${r.reply ? 'Update reply' : 'Reply'}</button></form>` : ''}
       <div class="acts">${r.author === me ? '<button class="sbtn" data-revedit>Edit</button><button class="sbtn danger" data-revdel="' + esc(r.id) + '">Delete</button>' : ''}${S.admin && r.author !== me ? '<button class="sbtn danger" data-revdel="' + esc(r.id) + '">Remove review</button>' : ''}${r.author !== me ? (S.reportedRev?.has(r.id) ? '<span class="mut">Reported</span>' : '<button class="linkbtn" data-revreport="' + esc(r.id) + '">Report review</button>') : ''}</div></div>`).join('')}
     ${hiddenN ? `<div class="empty">You've read your ${S.settings.review_limit ?? 15} free reviews. <a href="#premium">Go Premium</a> to read ${hiddenN} more ${hiddenN === 1 ? 'review' : 'reviews'} here.</div>` : ''}`;
   },
@@ -406,6 +406,8 @@ function drawMarkers(fit) {
     const div = document.createElement('div'); const a = document.createElement('a'); a.href = '#city-' + slug(c); a.textContent = c; const sp = document.createElement('span'); sp.textContent = ' · ' + n + (n === 1 ? ' listing' : ' listings'); div.append(a, sp); m.bindPopup(div); pts.push(ll);
   });
   const shown = hudItems(); let sel = null;
+  // With Near me on, aim the beam at the closest listing until another is picked.
+  if (S.near && shown.length && !shown.some(x => x.l.id === S.sel)) S.sel = shown[0].l.id;
   shown.forEach(({ l, d }) => {
     const on = S.sel === l.id; if (on) sel = { l, d };
     const m = L.marker([l.lat, l.lng], { icon: pinIcon(on ? 'sel' : ''), title: l.name, keyboard: true, zIndexOffset: on ? 1000 : 0 }).addTo(S.layer);
@@ -424,7 +426,7 @@ function drawMarkers(fit) {
     if (sel) {
       const t = [sel.l.lat, sel.l.lng], dy = t[0] - me[0], dx = t[1] - me[1], len = Math.hypot(dx, dy) || 1e-9, w = len * 0.09, px = -dy / len * w, py = dx / len * w;
       L.polygon([me, [t[0] + py, t[1] + px], [t[0] - py, t[1] - px]], { className: 'cone', stroke: false, fillColor: '#ff2b3a', fillOpacity: 0.05, interactive: false }).addTo(S.layer);
-      L.polyline([me, t], { className: 'trace', color: '#ff3344', weight: 2.5, opacity: 0.5, lineCap: 'butt', interactive: false }).addTo(S.layer);
+      L.polyline([me, t], { className: 'trace', color: '#ff3344', weight: 3, opacity: 0.65, lineCap: 'butt', interactive: false }).addTo(S.layer);
       L.circleMarker(t, { className: 'tring', radius: 17, color: '#9fe6ff', weight: 1.5, fill: false, interactive: false }).addTo(S.layer);
       L.tooltip({ permanent: true, direction: 'center', className: 'beamtag', interactive: false }).setLatLng([(me[0] + t[0]) / 2, (me[1] + t[1]) / 2]).setContent(sel.d.toFixed(1) + ' MI').addTo(S.layer);
       S.map.fitBounds([me, t], { padding: [70, 70], maxZoom: 16 });
@@ -523,7 +525,7 @@ function drawDetail(fit) {
   hd.on('dragend', () => drawDetail(false));
   const dy = t[0] - me[0], dx = t[1] - me[1], len = Math.hypot(dx, dy) || 1e-9, w = len * 0.09, px = -dy / len * w, py = dx / len * w;
   L.polygon([me, [t[0] + py, t[1] + px], [t[0] - py, t[1] - px]], { className: 'cone', stroke: false, fillColor: '#ff2b3a', fillOpacity: 0.05, interactive: false }).addTo(S.dlayer);
-  L.polyline([me, t], { className: 'trace', color: '#ff3344', weight: 2.5, opacity: 0.5, lineCap: 'butt', interactive: false }).addTo(S.dlayer);
+  L.polyline([me, t], { className: 'trace', color: '#ff3344', weight: 3, opacity: 0.65, lineCap: 'butt', interactive: false }).addTo(S.dlayer);
   L.circleMarker(t, { className: 'tring', radius: 17, color: '#9fe6ff', weight: 1.5, fill: false, interactive: false }).addTo(S.dlayer);
   L.tooltip({ permanent: true, direction: 'center', className: 'beamtag', interactive: false }).setLatLng([(me[0] + t[0]) / 2, (me[1] + t[1]) / 2]).setContent(d.toFixed(1) + ' MI').addTo(S.dlayer);
   if (fit) m0.fitBounds([me, t], { padding: [40, 40], maxZoom: 16 });
