@@ -146,11 +146,14 @@ const fills = {
   near: el => {
     if (!S.near) { el.innerHTML = ''; return; }
     const a = nearby();
-    const chipsHtml = `<div class="chips" role="group" aria-label="Distance">${RADII.map(r => `<button class="chip" data-radius="${r}" aria-pressed="${S.radius === r}">${r} mi</button>`).join('')}</div><label class="ringctl"><span>Ring size <b id="ringval">${fmtMi(S.radius)}</b></span><input type="range" id="ring" min="0" max="${STEPS.length - 1}" step="1" value="${stepIdx(S.radius)}" aria-label="Ring size in miles"></label>`;
     const next = RADII.find(r => r > S.radius);
     const inN = a.filter(x => !x.out).length, outN = a.length - inN;
-    el.innerHTML = chipsHtml + (a.length ? `<p class="mut">${inN} within ${fmtMi(S.radius)}${outN ? `, plus ${outN} just outside` : ''}, closest first.</p><div class="grid">${a.map(x => card(x.l, x.d)).join('')}</div>`
+    el.innerHTML = (a.length ? `<p class="mut">${inN} within ${fmtMi(S.radius)}${outN ? `, plus ${outN} just outside` : ''}, closest first.</p><div class="grid">${a.map(x => card(x.l, x.d)).join('')}</div>`
       : `<div class="empty">No listings within ${fmtMi(S.radius)} of you.${next ? ` <button class="linkbtn" data-radius="${next}">Show within ${next} mi</button>` : ' Try searching by city or ZIP.'}</div>`);
+  },
+  ringbar: el => {
+    if (!S.near) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="ringbar"><label class="ringctl"><span>Ring size <b id="ringval">${fmtMi(S.radius)}</b><em>Slide, or drag the ↔ on the ring</em></span><input type="range" id="ring" min="0" max="${STEPS.length - 1}" step="1" value="${stepIdx(S.radius)}" aria-label="Ring size in miles"></label><div class="chips" role="group" aria-label="Distance">${RADII.map(r => `<button class="chip" data-radius="${r}" aria-pressed="${S.radius === r}">${r} mi</button>`).join('')}</div></div>`;
   },
   citygrid: el => el.innerHTML = '<div class="cgrid">' + cityNames().map(cityTile).join('') + '</div>',
   account: el => {
@@ -369,6 +372,11 @@ function drawMarkers(fit) {
     const me = [S.near.lat, S.near.lng];
     L.marker(me, { icon: youIcon(), title: 'You are here', zIndexOffset: 2000, interactive: false }).addTo(S.layer);
     const c = L.circle(me, { radius: S.radius * 1609.34, color: '#5ee7ff', weight: 1, dashArray: '4 6', fillOpacity: 0.04, interactive: false }).addTo(S.layer);
+    // Drag handle on the ring's edge: resizes the ring by touch, in step with the slider.
+    const edge = [me[0], me[1] + S.radius / (69.172 * Math.cos(me[0] * Math.PI / 180))];
+    const hd = L.marker(edge, { icon: L.divIcon({ className: 'ringhandle', html: '<i>↔</i>', iconSize: [34, 34], iconAnchor: [17, 17] }), draggable: true, zIndexOffset: 3000, title: 'Drag to resize the ring', keyboard: false }).addTo(S.layer);
+    hd.on('drag', ev => { const p = ev.target.getLatLng(); const r = STEPS[stepIdx(Math.min(25, Math.max(0.25, miles(S.near, { lat: p.lat, lng: p.lng }))))]; if (r !== S.radius) { S.radius = r; c.setRadius(r * 1609.34); syncRing(); } });
+    hd.on('dragend', () => { drawMarkers(false); const nl = $('[data-r="near"]'); if (nl) fills.near(nl); });
     if (sel) {
       const t = [sel.l.lat, sel.l.lng], dy = t[0] - me[0], dx = t[1] - me[1], len = Math.hypot(dx, dy) || 1e-9, w = len * 0.09, px = -dy / len * w, py = dx / len * w;
       L.polygon([me, [t[0] + py, t[1] + px], [t[0] - py, t[1] - px]], { className: 'cone', stroke: false, fillColor: '#ff2b3a', fillOpacity: 0.05, interactive: false }).addTo(S.layer);
@@ -380,16 +388,34 @@ function drawMarkers(fit) {
   }
   if (fit && !S.near) S.map.fitBounds(pts, { padding: [24, 24] });
 }
+function syncRing() {
+  const v = $('#ringval'); if (v) v.textContent = fmtMi(S.radius);
+  const r = $('#ring'); if (r) r.value = stepIdx(S.radius);
+  document.querySelectorAll('[data-radius]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.radius === S.radius)));
+  const h = $('[data-r="hudlist"]'); if (h) fills.hudlist(h);
+}
 function selectPin(id) {
   S.sel = id; drawMarkers(false);
   const l = S.L[id]; if (l && S.map && !S.near) S.map.setView([l.lat, l.lng], Math.max(S.map.getZoom(), 14));
   const el = $('[data-r="hudlist"]'); if (el) fills.hudlist(el);
+}
+// Keeps YOU and the ring on the person's live spot while Near me is on. Stays on the device; nothing is sent or saved.
+function followMe() {
+  if (S.watch != null || !navigator.geolocation.watchPosition) return;
+  S.watch = navigator.geolocation.watchPosition(p => {
+    if (!S.near) return;
+    const n = { lat: p.coords.latitude, lng: p.coords.longitude };
+    if (miles(S.near, n) < 0.03) return; // ignore GPS jitter (about 50 m)
+    S.near = n;
+    if (S.route === 'map' && S.map) { drawMarkers(false); const h = $('[data-r="hudlist"]'); if (h) fills.hudlist(h); const nl = $('[data-r="near"]'); if (nl) fills.near(nl); }
+  }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
 }
 function nearMe() {
   if (!navigator.geolocation) return toast('This browser can\'t share your location. Search by city or ZIP instead.');
   toast('Finding listings near you…');
   navigator.geolocation.getCurrentPosition(p => {
     S.near = { lat: p.coords.latitude, lng: p.coords.longitude };
+    followMe();
     if (S.route !== 'map') return go('map');
     refresh();
   }, () => {
@@ -479,7 +505,7 @@ const views = {
   alerts: () => wrapPage('Alerts', S.user ? '<p class="mut">News from the places on your favorites list: updates they post and changes to their listing.</p><div data-r="alertsList"></div>' : needLogin('get alerts from your favorite places')),
   favorites: () => wrapPage('Favorites', `<p class="mut">${S.user ? 'Saved to your account, so they follow you to any device.' : 'Saved on this device. <a href="#account">Create a free account</a> to keep them on all your devices.'} Up to ${FAV_MAX} places.</p><div data-r="favs" style="margin-top:14px"></div>`),
   listing: id => `<div class="wrap page"><div data-r="detail" data-id="${esc(id)}"></div>${foot}</div>`,
-  map: () => wrapPage('Map', `<div class="acts" style="margin:6px 0 12px"><button class="gbtn solid" data-nearme>Near me</button><a class="gbtn" href="#cities">Browse cities</a></div><p class="mut" style="margin:0 0 10px">Tap Near me to see the closest listings. Your location stays on your device and isn't saved.</p><div class="hud"><div id="lmap" class="lmap hudmap" data-r="lmap" role="region" aria-label="Map of listings"></div><aside class="hudpanel" data-r="hudlist" aria-label="Listings on the map"></aside></div><div data-r="near" style="margin-top:16px"></div>`),
+  map: () => wrapPage('Map', `<div class="acts" style="margin:6px 0 12px"><button class="gbtn solid" data-nearme>Near me</button><a class="gbtn" href="#cities">Browse cities</a></div><p class="mut" style="margin:0 0 10px">Tap Near me to see the closest listings. Your location stays on your device and isn't saved.</p><div data-r="ringbar"></div><div class="hud"><div id="lmap" class="lmap hudmap" data-r="lmap" role="region" aria-label="Map of listings"></div><aside class="hudpanel" data-r="hudlist" aria-label="Listings on the map"></aside></div><div data-r="near" style="margin-top:16px"></div>`),
   messages: () => wrapPage('Messages', S.user ? '<p class="mut">Your conversations with businesses and visitors. Only the two of you, and the site owner for safety, can read them.</p><div data-r="inbox"></div>' : needLogin('message businesses')),
   chat: id => `<div class="wrap page">${S.user ? `<div data-r="chat" data-id="${esc(id)}"></div>` : needLogin('read your messages')}${foot}</div>`,
   // Premium: shows only to signed-in people. Payments stay off until PREMIUM_CHECKOUT_URL
@@ -709,12 +735,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => { const g = e.target.closest?.('[data-go]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(g.dataset.go); } });
 document.addEventListener('input', e => {
   if (e.target.id === 'q2') { S.q = e.target.value; refresh(); }
-  if (e.target.id === 'ring') {
-    S.radius = STEPS[+e.target.value] || 5; $('#ringval').textContent = fmtMi(S.radius);
-    document.querySelectorAll('[data-radius]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.radius === S.radius)));
-    drawMarkers(false); const h = $('[data-r="hudlist"]'); if (h) fills.hudlist(h);
-    return;
-  }
+  if (e.target.id === 'ring') { S.radius = STEPS[+e.target.value] || 5; syncRing(); drawMarkers(false); return; }
   if (e.target.id === 'm-ll') {
     const m = e.target.value.match(/(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)/);
     if (!m) return;
