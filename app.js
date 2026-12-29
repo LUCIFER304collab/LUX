@@ -112,7 +112,7 @@ const fills = {
       <dl class="facts">${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[2] ? f[1] : esc(f[1])}</dd></div>`).join('')}${pays.length ? `<div><dt>Payments</dt><dd><span class="chips" style="margin:0">${pays.map(p => `<span class="pill">${esc(p)}</span>`).join('')}</span></dd></div>` : ''}</dl>
       <div class="acts"><button class="gbtn solid" data-favbig="${esc(l.id)}" aria-pressed="${S.favs.has(l.id)}">${S.favs.has(l.id) ? 'Saved to favorites' : 'Save to favorites'}</button>${!mine ? (S.user && locked() ? '<a class="gbtn" href="#premium">Message (Premium)</a>' : `<button class="gbtn" data-msg="${esc(l.id)}">Message this business</button>`) : ''}${l.phone ? `<a class="gbtn" href="tel:${esc(String(l.phone).replace(/[^0-9+]/g, ''))}">Call ${esc(l.phone)}</a>` : ''}<button class="gbtn" data-book>Book</button>${mine || S.admin ? `<button class="gbtn" data-edit="${esc(l.id)}">Edit listing</button>` : ''}</div>
       <p class="note" id="booknote" hidden style="margin:0">Online booking isn't set up yet. Call or message the business to book.</p>
-      <section><h2 style="font-size:24px;margin:10px 0 8px">Location</h2>${l.lat != null && l.lng != null ? '<div id="dmap" class="lmap small" aria-label="Map showing where this business is"></div>' : '<p class="mut" style="margin:0">This business hasn\'t placed its map pin yet.</p>'}${maps ? `<div class="acts" style="margin-top:10px"><a class="gbtn" href="${esc(maps)}" target="_blank" rel="noopener">Directions</a></div>` : ''}</section>
+      <section><h2 style="font-size:24px;margin:10px 0 8px">Location</h2>${l.lat != null && l.lng != null ? '<div id="dmap" class="lmap small hudmap" aria-label="Map showing where this business is"></div>' : '<p class="mut" style="margin:0">This business hasn\'t placed its map pin yet.</p>'}${maps ? `<div class="acts" style="margin-top:10px"><a class="gbtn" href="${esc(maps)}" target="_blank" rel="noopener">Directions</a></div>` : ''}</section>
       <section class="reviews" data-r="reviews" data-id="${esc(l.id)}"></section>
       ${reported ? '<p class="note">Thanks, your report was sent.</p>' : `<button class="linkbtn" data-report>Report this listing</button>
       <form class="box" id="rf" data-id="${esc(l.id)}" hidden><label>What's wrong?<select id="r-reason">${REASONS.map(r => `<option>${r}</option>`).join('')}</select></label><label>Details (optional)<textarea id="r-details" maxlength="500"></textarea></label><div class="acts"><button class="gbtn solid">Send report</button></div></form>`}
@@ -358,28 +358,30 @@ function initMap() {
   S.layer = window.L.layerGroup().addTo(S.map);
   el.insertAdjacentHTML('beforeend', '<div class="hudgrid" aria-hidden="true"></div><div class="hudhdr" aria-hidden="true"><span>LUX · MAP SCAN</span><span>' + (S.near ? 'TRACKING' : 'LIVE') + '</span></div>');
   S.resize = false;
-  // "Resize circle" button, right under the + and - zoom buttons. Shown only with Near me on.
+  ringButton(S.map);
+  pinchRing(el);
+  drawMarkers(true);
+}
+// "Resize circle" button, right under the + and - zoom buttons. Shown only with Near me on.
+function ringButton(m) {
   const Ctl = window.L.Control.extend({ options: { position: 'topleft' }, onAdd() {
     const d = window.L.DomUtil.create('div', 'leaflet-bar ringbtnbar');
     d.innerHTML = '<a href="#" role="button" class="ringbtn" title="Resize circle" aria-label="Resize circle" aria-pressed="false">◎</a>';
     window.L.DomEvent.disableClickPropagation(d);
-    d.firstChild.addEventListener('click', e => { e.preventDefault(); setResize(!S.resize); });
+    d.firstChild.addEventListener('click', e => { e.preventDefault(); setResize(!S.resize, m); });
     return d;
   } });
-  S.ringCtl = new Ctl().addTo(S.map);
-  pinchRing(el);
-  drawMarkers(true);
+  return new Ctl().addTo(m);
 }
-function setResize(on) {
-  S.resize = !!on && !!S.near;
-  const m = S.map; if (!m) return;
+function setResize(on, m = S.map) {
+  S.resize = !!on && !!S.near; if (!m) return;
   const b = m.getContainer().querySelector('.ringbtn'); if (b) b.setAttribute('aria-pressed', String(S.resize));
   m.getContainer().classList.toggle('resizing', S.resize);
   ['touchZoom', 'dragging', 'doubleClickZoom'].forEach(k => m[k] && m[k][S.resize ? 'disable' : 'enable']());
   if (S.resize) toast('Pinch the map to make the circle bigger or smaller. Tap ◎ again when you\'re done.');
 }
 // Two-finger pinch resizes the Near me circle while the resize button is on.
-function pinchRing(el) {
+function pinchRing(el, ring = () => S.ring, done = () => { drawMarkers(false); const nl = $('[data-r="near"]'); if (nl) fills.near(nl); }) {
   let d0 = 0, r0 = 0;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   el.addEventListener('touchstart', e => { if (S.resize && e.touches.length === 2) { d0 = dist(e.touches); r0 = S.radius; e.preventDefault(); } }, { passive: false });
@@ -387,9 +389,9 @@ function pinchRing(el) {
     if (!S.resize) return; e.preventDefault();
     if (e.touches.length !== 2 || !d0) return;
     const r = STEPS[stepIdx(Math.min(25, Math.max(0.25, r0 * dist(e.touches) / d0)))];
-    if (r !== S.radius) { S.radius = r; if (S.ring) S.ring.setRadius(r * 1609.34); syncRing(); }
+    if (r !== S.radius) { S.radius = r; const c = ring(); if (c) c.setRadius(r * 1609.34); syncRing(); }
   }, { passive: false });
-  el.addEventListener('touchend', e => { if (S.resize && d0 && e.touches.length < 2) { d0 = 0; drawMarkers(false); const nl = $('[data-r="near"]'); if (nl) fills.near(nl); } });
+  el.addEventListener('touchend', e => { if (S.resize && d0 && e.touches.length < 2) { d0 = 0; done(); } });
   ['gesturestart', 'gesturechange'].forEach(t => el.addEventListener(t, e => { if (S.resize) e.preventDefault(); }, { passive: false }));
 }
 function drawMarkers(fit) {
@@ -448,6 +450,7 @@ function followMe() {
     const n = { lat: p.coords.latitude, lng: p.coords.longitude };
     if (miles(S.near, n) < 0.03) return; // ignore GPS jitter (about 50 m)
     S.near = n;
+    if (S.dmap) drawDetail(false);
     if (S.route === 'map' && S.map) { drawMarkers(false); const h = $('[data-r="hudlist"]'); if (h) fills.hudlist(h); const nl = $('[data-r="near"]'); if (nl) fills.near(nl); }
   }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
 }
@@ -481,14 +484,56 @@ function setPin(ll, moved) {
   if (ll) { if (S.fpin) S.fpin.setLatLng([ll.lat, ll.lng]); else { S.fpin = window.L.marker([ll.lat, ll.lng], { draggable: true, icon: pinIcon() }).addTo(S.fmap); S.fpin.on('dragend', () => { const p = S.fpin.getLatLng(); setPin({ lat: p.lat, lng: p.lng }, true); $('#pinnote').textContent = 'Pin moved. Save to keep this spot.'; }); } S.fmap.setView([ll.lat, ll.lng], 16); }
   else if (S.fpin) { S.fpin.remove(); S.fpin = null; }
 }
+// The listing's small map: same tracker look and tools as the big map.
 function initDetailMap(l) {
   if (S.dmap) { S.dmap.remove(); S.dmap = null; }
   const el = $('#dmap'); if (!el || !window.L) { if (el) el.hidden = true; return; }
   S.dmap = window.L.map(el, { scrollWheelZoom: false, dragging: !window.L.Browser?.mobile }).setView([l.lat, l.lng], 15);
-  tiles(S.dmap);
-  const tag = l.name + (S.near ? ' · ' + miles(S.near, l).toFixed(1) + ' mi away' : '');
-  const m = window.L.marker([l.lat, l.lng], { icon: pinIcon('sel'), title: l.name }).addTo(S.dmap);
-  m.bindTooltip(tag, { permanent: true, direction: 'top', className: 'hudtag', offset: [0, -12] }).on('click', () => m.openTooltip());
+  tiles(S.dmap); S.dl = l; S.resize = false;
+  S.dlayer = window.L.layerGroup().addTo(S.dmap);
+  el.insertAdjacentHTML('beforeend', '<div class="hudgrid" aria-hidden="true"></div><div class="hudhdr" aria-hidden="true"><span>LUX · TARGET</span><span class="dstate">' + (S.near ? 'TRACKING' : 'LIVE') + '</span></div>');
+  ringButton(S.dmap);
+  const Loc = window.L.Control.extend({ options: { position: 'topleft' }, onAdd() {
+    const d = window.L.DomUtil.create('div', 'leaflet-bar locbtnbar');
+    d.innerHTML = '<a href="#" role="button" class="locbtn" title="Show me on the map" aria-label="Show me on the map">⌖</a>';
+    window.L.DomEvent.disableClickPropagation(d);
+    d.firstChild.addEventListener('click', e => { e.preventDefault(); locateHere(); });
+    return d;
+  } });
+  new Loc().addTo(S.dmap);
+  pinchRing(el, () => S.dring, () => drawDetail(false));
+  drawDetail(true);
+}
+function drawDetail(fit) {
+  const m0 = S.dmap, l = S.dl; if (!m0 || !S.dlayer || !l) return;
+  const L = window.L; S.dlayer.clearLayers(); S.dring = null;
+  m0.getContainer().classList.toggle('neron', !!S.near);
+  const st = m0.getContainer().querySelector('.dstate'); if (st) st.textContent = S.near ? 'TRACKING' : 'LIVE';
+  const t = [l.lat, l.lng];
+  const m = L.marker(t, { icon: pinIcon('sel'), title: l.name }).addTo(S.dlayer);
+  m.bindTooltip(l.name + (S.near ? ' · ' + miles(S.near, l).toFixed(1) + ' mi away' : ''), { permanent: true, direction: 'top', className: 'hudtag', offset: [0, -12] }).on('click', () => m.openTooltip());
+  if (!S.near) { if (fit) m0.setView(t, 15); return; }
+  const me = [S.near.lat, S.near.lng], d = miles(S.near, l);
+  L.marker(me, { icon: youIcon(), title: 'You are here', zIndexOffset: 2000, interactive: false }).addTo(S.dlayer);
+  const c = S.dring = L.circle(me, { radius: S.radius * 1609.34, color: '#5ee7ff', weight: 1, dashArray: '4 6', fillOpacity: 0.04, interactive: false }).addTo(S.dlayer);
+  const edge = [me[0], me[1] + S.radius / (69.172 * Math.cos(me[0] * Math.PI / 180))];
+  const hd = L.marker(edge, { icon: L.divIcon({ className: 'ringhandle', html: '<i>↔</i>', iconSize: [34, 34], iconAnchor: [17, 17] }), draggable: true, zIndexOffset: 3000, title: 'Drag to resize the ring', keyboard: false }).addTo(S.dlayer);
+  hd.on('drag', ev => { const p = ev.target.getLatLng(); const r = STEPS[stepIdx(Math.min(25, Math.max(0.25, miles(S.near, { lat: p.lat, lng: p.lng }))))]; if (r !== S.radius) { S.radius = r; c.setRadius(r * 1609.34); } });
+  hd.on('dragend', () => drawDetail(false));
+  const dy = t[0] - me[0], dx = t[1] - me[1], len = Math.hypot(dx, dy) || 1e-9, w = len * 0.09, px = -dy / len * w, py = dx / len * w;
+  L.polygon([me, [t[0] + py, t[1] + px], [t[0] - py, t[1] - px]], { className: 'cone', stroke: false, fillColor: '#ff2b3a', fillOpacity: 0.05, interactive: false }).addTo(S.dlayer);
+  L.polyline([me, t], { className: 'trace', color: '#ff3344', weight: 2.5, opacity: 0.5, lineCap: 'butt', interactive: false }).addTo(S.dlayer);
+  L.circleMarker(t, { className: 'tring', radius: 17, color: '#9fe6ff', weight: 1.5, fill: false, interactive: false }).addTo(S.dlayer);
+  L.tooltip({ permanent: true, direction: 'center', className: 'beamtag', interactive: false }).setLatLng([(me[0] + t[0]) / 2, (me[1] + t[1]) / 2]).setContent(d.toFixed(1) + ' MI').addTo(S.dlayer);
+  if (fit) m0.fitBounds([me, t], { padding: [40, 40], maxZoom: 16 });
+}
+// Finds the visitor's spot for the small map without leaving the listing. Stays on the device.
+function locateHere() {
+  if (!navigator.geolocation) return toast('This browser can\'t share your location.');
+  toast('Finding you…');
+  navigator.geolocation.getCurrentPosition(p => {
+    S.near = { lat: p.coords.latitude, lng: p.coords.longitude }; followMe(); drawDetail(true);
+  }, () => toast('Location is off, so the map shows just this place.'), { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
 }
 function initFormMap(l) {
   const el = $('#fmap'); if (!el) return;

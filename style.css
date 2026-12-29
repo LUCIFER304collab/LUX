@@ -268,3 +268,6 @@ section[hidden]{display:none}
 .stars5 input:focus-visible + label{outline:2px solid #5ee7ff;outline-offset:2px;border-radius:6px}
 .stars5 label:active{transform:scale(.9)}
 .stars5 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lmap .locbtn{font:700 20px/30px ui-monospace,monospace;text-align:center}
+.lmap.neron .locbtnbar{display:none}
+.lmap.small .hudhdr{font-size:10px}
