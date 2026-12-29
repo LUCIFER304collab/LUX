@@ -192,7 +192,8 @@ section[hidden]{display:none}
 .pprev{display:flex;gap:8px;flex-wrap:wrap}.pprev img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--l)}
 /* ---------- Tracker map (blueprint look) ---------- */
 .lmap{background:#020a16;border-color:#17456a;box-shadow:0 0 0 1px rgba(94,231,255,.12),0 0 28px rgba(30,120,255,.16)}
-.lmap .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(.7) sepia(1) hue-rotate(165deg) saturate(6) contrast(1.75)}
+.lmap .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(.95) contrast(1.7)}
+.lmap .leaflet-tint-pane{mix-blend-mode:overlay}
 .leaflet-container{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .lmap .leaflet-bar{border:1px solid rgba(94,231,255,.45);border-radius:6px;overflow:hidden;box-shadow:0 0 10px rgba(94,231,255,.2)}
 .lmap .leaflet-bar a{background:rgba(2,10,22,.88);color:#7fe9ff;border-bottom:1px solid rgba(94,231,255,.25);width:34px;height:34px;line-height:34px}

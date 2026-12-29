@@ -337,7 +337,13 @@ const CITY_LL = { 'Los Angeles': [34.0522, -118.2437], 'San Diego': [32.7157, -1
 const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 // Tiles drawn at twice their size (512 px from the next zoom out), so street names on the map read bigger.
-const tiles = m => window.L.tileLayer(TILE, { tileSize: 512, zoomOffset: -1, minZoom: 1, maxZoom: 19, attribution: ATTR }).addTo(m);
+const tiles = m => {
+  const t = window.L.tileLayer(TILE, { tileSize: 512, zoomOffset: -1, minZoom: 1, maxZoom: 19, attribution: ATTR }).addTo(m);
+  // Blue tint laid over the gray tiles with an "overlay" blend: dark stays dark, roads turn blue, and names stay near white.
+  if (!m.getPane('tint')) { const p = m.createPane('tint'); p.style.zIndex = 250; p.style.pointerEvents = 'none'; }
+  window.L.rectangle([[-85, -180], [85, 180]], { pane: 'tint', renderer: window.L.svg({ pane: 'tint', padding: 1 }), stroke: false, fillColor: '#1f6bff', fillOpacity: 1, interactive: false, className: 'tintrect' }).addTo(m);
+  return t;
+};
 const pinIcon = cls => window.L.divIcon({ className: 'pinicon ' + (cls || ''), html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
 const youIcon = () => window.L.divIcon({ className: 'youicon', html: '<i></i><b>YOU</b>', iconSize: [24, 24], iconAnchor: [12, 12] });
 const hudItems = () => S.near ? nearby() : list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: null }));
