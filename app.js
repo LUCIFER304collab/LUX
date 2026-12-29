@@ -519,7 +519,7 @@ function drawDetail(fit) {
   const st = m0.getContainer().querySelector('.dstate'); if (st) st.textContent = S.near ? 'TRACKING' : 'LIVE';
   const t = [l.lat, l.lng];
   const m = L.marker(t, { icon: pinIcon('sel'), title: l.name }).addTo(S.dlayer);
-  m.bindTooltip(l.name + (S.near ? ' · ' + miles(S.near, l).toFixed(1) + ' mi away' : ''), { permanent: true, direction: 'top', className: 'hudtag', offset: [0, -12] }).on('click', () => m.openTooltip());
+  m.bindTooltip(esc(l.name) + (S.near ? ' · ' + miles(S.near, l).toFixed(1) + ' mi away' : ''), { permanent: true, direction: 'top', className: 'hudtag', offset: [0, -12] }).on('click', () => m.openTooltip());
   if (!S.near) { if (fit) m0.setView(t, 15); return; }
   const me = [S.near.lat, S.near.lng], d = miles(S.near, l);
   L.marker(me, { icon: youIcon(), title: 'You are here', zIndexOffset: 2000, interactive: false }).addTo(S.dlayer);
