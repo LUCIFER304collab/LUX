@@ -106,7 +106,8 @@ const fills = {
     ${!isLive(l) ? `<p><span class="pill warn">${esc(statusText(l))}</span> Only you${S.admin && !mine ? ' (admin)' : ''} can see this listing right now.</p>` : ''}
     <div class="detcol">
       <h1>${esc(l.name || 'Untitled listing')}</h1>
-      ${pics(l).length > 1 ? `<div class="pstrip" aria-label="Photos">${pics(l).map((p, i) => `<img src="${esc(pub('banners', p))}" alt="Photo ${i + 1} of ${pics(l).length}" loading="lazy">`).join('')}</div><p class="mut" style="margin:-6px 0 0;font-size:13px">Swipe to see all ${pics(l).length} photos.</p>` : `<div class="pic">${banner(l)}</div>`}
+      ${pics(l).length > 1 ? `<div class="pstrip" aria-label="Photos">${pics(l).map((p, i) => `<img src="${esc(pub('banners', p))}" alt="Photo ${i + 1} of ${pics(l).length}" loading="lazy">`).join('')}</div><p class="mut" style="margin:-6px 0 0;font-size:13px">Swipe to see all ${pics(l).length} photos.</p>` : `<div class="pic${(S.admin || mine) ? ' picedit' : ''}"${(S.admin || mine) ? ` data-bannerpick="${esc(l.id)}" role="button" tabindex="0" aria-label="${l.banner_path ? 'Change' : 'Add'} the banner picture"` : ''}>${banner(l)}${(S.admin || mine) && !l.banner_path ? '<span class="pichint">Tap to add a picture</span>' : ''}</div>`}
+      ${(S.admin || mine) ? `<div class="acts bannerctl"><button class="sbtn" data-bannerpick="${esc(l.id)}">${l.banner_path ? 'Change banner picture' : 'Add banner picture'}</button>${l.banner_path ? `<button class="sbtn danger" data-bannerdel="${esc(l.id)}">Remove banner picture</button>` : ''}<input type="file" id="bannerfile" accept="image/*" hidden data-lid="${esc(l.id)}"></div><p class="mut" style="margin:-4px 0 0;font-size:13px">Only you see this. Use your own photos, with no people or children in them.</p>` : ''}
       <div><span class="tag">${tag(l)} · ${esc(l.category || 'Listing')}</span> <span class="mut">${esc(stars(l.id))}</span></div>
       ${l.about ? `<p style="white-space:pre-line;margin:0">${esc(l.about)}</p>` : ''}
       <dl class="facts">${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[2] ? f[1] : esc(f[1])}</dd></div>`).join('')}${pays.length ? `<div><dt>Payments</dt><dd><span class="chips" style="margin:0">${pays.map(p => `<span class="pill">${esc(p)}</span>`).join('')}</span></dd></div>` : ''}</dl>
@@ -709,6 +710,8 @@ async function onAuth(session) {
 }
 
 // Shrink a photo before upload so pages stay fast.
+// The site owner, or the listing's own owner, can change its banner picture. The database enforces the same rule.
+const canPic = id => !!S.user && (S.admin || S.L[id]?.owner === S.user.id);
 function shrink(file, max = 1600) {
   return new Promise((res, rej) => {
     const img = new Image(); const u = URL.createObjectURL(file);
@@ -775,6 +778,14 @@ document.addEventListener('click', async e => {
   if (d.post) { S.postFor = S.postFor === d.post ? null : d.post; return refresh(); }
   if (d.revedit !== undefined) { S.editRev = true; return refresh(); }
   if (d.revcancel !== undefined) { S.editRev = false; return refresh(); }
+  if (d.bannerpick && canPic(d.bannerpick)) { const f = $('#bannerfile'); if (f) f.click(); return; }
+  if (d.bannerdel && canPic(d.bannerdel)) {
+    if (t.dataset.armed !== '1') { t.dataset.armed = '1'; t.textContent = 'Tap again to remove'; setTimeout(() => { if (t.isConnected) { t.dataset.armed = ''; t.textContent = 'Remove banner picture'; } }, 4000); return; }
+    const l = S.L[d.bannerdel]; if (!l) return; const old = l.banner_path;
+    const { error } = await sb.from('listings').update({ banner_path: null }).eq('id', l.id); if (error) return toast(friendly(error));
+    if (old) sb.storage.from('banners').remove([old]).catch(() => {});
+    toast('Banner picture removed'); await load(); return refresh();
+  }
   if (d.revdel2) { const { error } = await sb.from('reviews').delete().eq('id', d.revdel2); if (error) return toast(friendly(error)); toast('Review removed'); return load(); }
   if (d.revdel) { const lid = t.closest('[data-r=reviews]').dataset.id; const { error } = await sb.from('reviews').delete().eq('id', d.revdel); if (error) return toast(friendly(error)); toast('Review removed'); await loadReviews(lid); await load(); return refresh(); }
   if (d.revreport) { const lid = t.closest('[data-r=reviews]').dataset.id; const { error } = await sb.from('reports').insert({ listing_id: lid, review_id: d.revreport, reason: 'Review report', details: null }); if (error) return toast('Couldn\'t send the report. Please try again.'); (S.reportedRev = S.reportedRev || new Set()).add(d.revreport); toast('Thanks, the site owner will look at this review.'); return refresh(); }
@@ -840,6 +851,19 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   if (e.target.id === 'ring') { const n = $('[data-r="near"]'); if (n) fills.near(n); return; }
   const el = e.target;
+  if (el.id === 'bannerfile' && el.files[0] && canPic(el.dataset.lid)) {
+    const l = S.L[el.dataset.lid]; if (!l) return;
+    try {
+      toast('Uploading picture…');
+      const blob = await shrink(el.files[0]);
+      const path = S.user.id + '/' + l.id + '-' + Date.now() + '.jpg';
+      const up = await sb.storage.from('banners').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+      const { error } = await sb.from('listings').update({ banner_path: path }).eq('id', l.id); if (error) { sb.storage.from('banners').remove([path]).catch(() => {}); throw error; }
+      if (l.banner_path) sb.storage.from('banners').remove([l.banner_path]).catch(() => {});
+      toast('Banner picture saved'); await load(); refresh();
+    } catch (err) { toast(friendly(err)); }
+    el.value = ''; return;
+  }
   if (el.id === 'p-avatar' && el.files[0]) {
     try {
       const blob = await shrink(el.files[0], 600);

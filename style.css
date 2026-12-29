@@ -273,3 +273,6 @@ section[hidden]{display:none}
 .lmap.neron .locbtnbar{display:none}
 .lmap.small .hudhdr{font-size:10px}
 .ownerpill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,200,61,.14);border:1px solid #ffc83d;color:#ffd96b;vertical-align:middle}
+.picedit{position:relative;cursor:pointer}
+.picedit .pichint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.65);color:#fff;border:1px dashed rgba(255,255,255,.7);border-radius:10px;padding:8px 14px;font-weight:600;pointer-events:none}
+.bannerctl{margin:-4px 0 0}
