@@ -237,3 +237,6 @@ section[hidden]{display:none}
 .hudtip,.hudempty{color:#8fb7c9;font-size:12px;margin:0 10px 8px}
 @media (max-width:760px){.hud{grid-template-columns:1fr}.hudpanel{max-height:38vh;border-radius:16px 16px 12px 12px;border-top:2px solid #5ee7ff}}
 @media (prefers-reduced-motion:reduce){.hudgrid::after,.youicon::before,.youicon::after,.lmap .pinicon.sel::after{animation:none}}
+.ringctl{display:grid;gap:6px;margin:-6px 0 16px;color:var(--mut);font-size:14px}
+.ringctl b{color:#7fe9ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ringctl input{width:100%;accent-color:#5ee7ff;height:32px}

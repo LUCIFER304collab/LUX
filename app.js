@@ -70,7 +70,7 @@ const banner = l => l.banner_path ? `<img src="${esc(pub('banners', l.banner_pat
 const heart = '<svg viewBox="0 0 24 24"><path d="M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.5C21 15 12 21 12 21z"/></svg>';
 const stars = id => { const r = S.rate[id]; return r && r.review_count ? `★ ${Number(r.avg_rating).toFixed(1)} (${r.review_count} ${r.review_count === 1 ? 'review' : 'reviews'})` : 'No reviews yet'; };
 const favBtn = id => `<button class="fav" data-fav="${esc(id)}" aria-pressed="${S.favs.has(id)}" aria-label="${S.favs.has(id) ? 'Remove from favorites' : 'Save to favorites'}">${heart}</button>`;
-const card = (l, dist) => `<div class="card"><a class="cl" href="#listing-${esc(l.id)}"><div class="cpic">${banner(l)}</div><div class="ci"><span class="tag">${tag(l)} · ${esc(l.category || 'Listing')}</span><strong>${esc(l.name || 'Untitled listing')}</strong><span class="mut">${esc(place(l))}</span><span class="mut">${dist != null ? dist.toFixed(1) + ' mi away · ' : ''}${stars(l.id)}</span></div></a>${favBtn(l.id)}</div>`;
+const card = (l, dist) => `<div class="card"><a class="cl" href="#listing-${esc(l.id)}"><div class="cpic">${banner(l)}</div><div class="ci"><span class="tag">${tag(l)} · ${esc(l.category || 'Listing')}</span><strong>${esc(l.name || 'Untitled listing')}</strong><span class="mut">${esc(place(l))}</span><span class="mut">${dist != null ? dist.toFixed(1) + ' mi away' + (S.near && dist > S.radius ? ', just outside' : '') + ' · ' : ''}${stars(l.id)}</span></div></a>${favBtn(l.id)}</div>`;
 const cityTile = c => { const n = list().filter(l => inCity(l, c)).length; return `<a class="city" href="#city-${slug(c)}"><div class="cimg">${cityPic(c)}</div><div><b>${esc(c)}</b><span>${n} ${n === 1 ? 'listing' : 'listings'}</span></div></a>`; };
 const status = () => S.err ? `<div class="empty">${esc(S.err)}</div>` : !S.loaded ? '<div class="empty">Loading listings…</div>' : '';
 const grid = (arr, empty) => status() || (arr.length ? `<div class="grid">${arr.map(l => card(l)).join('')}</div>` : `<div class="empty">${empty}</div>`);
@@ -139,17 +139,18 @@ const fills = {
   lmap: () => drawMarkers(),
   hudlist: el => {
     const a = hudItems();
-    const head = `<div class="hudh"><span>${S.near ? 'NEAR YOU · ' + S.radius + ' MI' : 'ON THE MAP'}</span><span>${a.length}</span></div>`;
-    if (!a.length) { el.innerHTML = head + `<p class="hudempty">${S.near ? 'Nothing pinned within ' + S.radius + ' mi yet.' : 'No pinned listings yet.'}</p>`; return; }
-    el.innerHTML = head + '<ol class="hudl">' + a.map(({ l, d }) => `<li><button class="hudi${S.sel === l.id ? ' on' : ''}" data-hudsel="${esc(l.id)}"><span class="hn">${esc(l.name)}</span><span class="hd">${d != null ? d.toFixed(1) + ' mi' : esc(l.area || l.city)}</span></button>${S.sel === l.id ? `<a class="hudgo" href="#listing-${esc(l.id)}">Open listing ›</a>${S.near ? '' : '<p class="hudtip">Tap Near me to trace a line from you.</p>'}` : ''}</li>`).join('') + '</ol>';
+    const head = `<div class="hudh"><span>${S.near ? 'NEAR YOU · ' + fmtMi(S.radius).toUpperCase() : 'ON THE MAP'}</span><span>${a.length}</span></div>`;
+    if (!a.length) { el.innerHTML = head + `<p class="hudempty">${S.near ? 'Nothing pinned within ' + fmtMi(S.radius) + ' yet.' : 'No pinned listings yet.'}</p>`; return; }
+    el.innerHTML = head + '<ol class="hudl">' + a.map(({ l, d }) => `<li><button class="hudi${S.sel === l.id ? ' on' : ''}" data-hudsel="${esc(l.id)}"><span class="hn">${esc(l.name)}</span><span class="hd">${d != null ? d.toFixed(1) + ' mi' + (d > S.radius ? ' · just outside' : '') : esc(l.area || l.city)}</span></button>${S.sel === l.id ? `<a class="hudgo" href="#listing-${esc(l.id)}">Open listing ›</a>${S.near ? '' : '<p class="hudtip">Tap Near me to trace a line from you.</p>'}` : ''}</li>`).join('') + '</ol>';
   },
   near: el => {
     if (!S.near) { el.innerHTML = ''; return; }
     const a = nearby();
-    const chipsHtml = `<div class="chips" role="group" aria-label="Distance">${RADII.map(r => `<button class="chip" data-radius="${r}" aria-pressed="${S.radius === r}">${r} mi</button>`).join('')}</div>`;
+    const chipsHtml = `<div class="chips" role="group" aria-label="Distance">${RADII.map(r => `<button class="chip" data-radius="${r}" aria-pressed="${S.radius === r}">${r} mi</button>`).join('')}</div><label class="ringctl"><span>Ring size <b id="ringval">${fmtMi(S.radius)}</b></span><input type="range" id="ring" min="0" max="${STEPS.length - 1}" step="1" value="${stepIdx(S.radius)}" aria-label="Ring size in miles"></label>`;
     const next = RADII.find(r => r > S.radius);
-    el.innerHTML = chipsHtml + (a.length ? `<p class="mut">${a.length} within ${S.radius} mi, closest first.</p><div class="grid">${a.map(x => card(x.l, x.d)).join('')}</div>`
-      : `<div class="empty">No listings within ${S.radius} mi of you.${next ? ` <button class="linkbtn" data-radius="${next}">Show within ${next} mi</button>` : ' Try searching by city or ZIP.'}</div>`);
+    const inN = a.filter(x => !x.out).length, outN = a.length - inN;
+    el.innerHTML = chipsHtml + (a.length ? `<p class="mut">${inN} within ${fmtMi(S.radius)}${outN ? `, plus ${outN} just outside` : ''}, closest first.</p><div class="grid">${a.map(x => card(x.l, x.d)).join('')}</div>`
+      : `<div class="empty">No listings within ${fmtMi(S.radius)} of you.${next ? ` <button class="linkbtn" data-radius="${next}">Show within ${next} mi</button>` : ' Try searching by city or ZIP.'}</div>`);
   },
   citygrid: el => el.innerHTML = '<div class="cgrid">' + cityNames().map(cityTile).join('') + '</div>',
   account: el => {
@@ -331,7 +332,12 @@ const pinIcon = cls => window.L.divIcon({ className: 'pinicon ' + (cls || ''), h
 const youIcon = () => window.L.divIcon({ className: 'youicon', html: '<i></i><b>YOU</b>', iconSize: [24, 24], iconAnchor: [12, 12] });
 const hudItems = () => S.near ? nearby() : list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: null }));
 const RADII = [0.5, 1, 5, 10, 25];
-const nearby = () => list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: miles(S.near, l) })).filter(x => x.d <= S.radius).sort((x, y) => x.d - y.d);
+// Ring sizes for the slider: quarter miles up to 1 mile, then whole miles up to 25.
+const STEPS = [0.25, 0.5, 0.75, ...Array.from({ length: 25 }, (_, i) => i + 1)];
+const fmtMi = r => r + ' mi';
+const stepIdx = r => { let b = 0; STEPS.forEach((v, i) => { if (Math.abs(v - r) < Math.abs(STEPS[b] - r)) b = i; }); return b; };
+// Spots up to 20% past the ring also show, after the ones inside it, marked as just outside.
+const nearby = () => list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: miles(S.near, l) })).filter(x => x.d <= S.radius * 1.2).map(x => ({ ...x, out: x.d > S.radius })).sort((x, y) => x.d - y.d);
 const miles = (a, l) => { const R = 3958.8, r = x => x * Math.PI / 180; const dLat = r(l.lat - a.lat), dLng = r(l.lng - a.lng); const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(l.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 function dropMaps() { if (S.dmap) { S.dmap.remove(); S.dmap = null; } if (S.map) { S.map.remove(); S.map = null; S.layer = null; } if (S.fmap) { S.fmap.remove(); S.fmap = null; S.fpin = null; } }
 function initMap() {
@@ -699,6 +705,12 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => { const g = e.target.closest?.('[data-go]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(g.dataset.go); } });
 document.addEventListener('input', e => {
   if (e.target.id === 'q2') { S.q = e.target.value; refresh(); }
+  if (e.target.id === 'ring') {
+    S.radius = STEPS[+e.target.value] || 5; $('#ringval').textContent = fmtMi(S.radius);
+    document.querySelectorAll('[data-radius]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.radius === S.radius)));
+    drawMarkers(false); const h = $('[data-r="hudlist"]'); if (h) fills.hudlist(h);
+    return;
+  }
   if (e.target.id === 'm-ll') {
     const m = e.target.value.match(/(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)/);
     if (!m) return;
@@ -708,6 +720,7 @@ document.addEventListener('input', e => {
   }
 });
 document.addEventListener('change', async e => {
+  if (e.target.id === 'ring') { const n = $('[data-r="near"]'); if (n) fills.near(n); return; }
   const el = e.target;
   if (el.id === 'p-avatar' && el.files[0]) {
     try {
