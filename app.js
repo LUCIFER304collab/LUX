@@ -371,7 +371,9 @@ function drawMarkers(fit) {
     const c = L.circle(me, { radius: S.radius * 1609.34, color: '#5ee7ff', weight: 1, dashArray: '4 6', fillOpacity: 0.04, interactive: false }).addTo(S.layer);
     if (sel) {
       const t = [sel.l.lat, sel.l.lng], dy = t[0] - me[0], dx = t[1] - me[1], len = Math.hypot(dx, dy) || 1e-9, w = len * 0.09, px = -dy / len * w, py = dx / len * w;
-      L.polygon([me, [t[0] + py, t[1] + px], [t[0] - py, t[1] - px]], { className: 'cone', color: '#7fe9ff', weight: 1, opacity: 0.45, fillColor: '#5ee7ff', fillOpacity: 0.18, interactive: false }).addTo(S.layer);
+      L.polygon([me, [t[0] + py, t[1] + px], [t[0] - py, t[1] - px]], { className: 'cone', stroke: false, fillColor: '#ff2b3a', fillOpacity: 0.08, interactive: false }).addTo(S.layer);
+      L.polyline([me, t], { className: 'trace', color: '#ff3b4a', weight: 3, opacity: 0.6, interactive: false }).addTo(S.layer);
+      L.circleMarker(t, { className: 'tring', radius: 17, color: '#9fe6ff', weight: 1.5, fill: false, interactive: false }).addTo(S.layer);
       L.tooltip({ permanent: true, direction: 'center', className: 'beamtag', interactive: false }).setLatLng([(me[0] + t[0]) / 2, (me[1] + t[1]) / 2]).setContent(sel.d.toFixed(1) + ' MI').addTo(S.layer);
       S.map.fitBounds([me, t], { padding: [70, 70], maxZoom: 16 });
     } else S.map.fitBounds(c.getBounds(), { padding: [16, 16] });

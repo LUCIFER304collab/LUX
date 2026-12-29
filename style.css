@@ -191,8 +191,8 @@ section[hidden]{display:none}
 .pstrip img{flex:none;width:88%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;scroll-snap-align:start}
 .pprev{display:flex;gap:8px;flex-wrap:wrap}.pprev img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--l)}
 /* ---------- Tracker map (blueprint look) ---------- */
-.lmap{background:#04122a;border-color:#17456a;box-shadow:0 0 0 1px rgba(94,231,255,.12),0 0 28px rgba(30,120,255,.16)}
-.lmap .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(1) contrast(1.15) sepia(1) hue-rotate(172deg) saturate(4.5)}
+.lmap{background:#03070f;border-color:#17456a;box-shadow:0 0 0 1px rgba(94,231,255,.12),0 0 28px rgba(30,120,255,.16)}
+.lmap .leaflet-tile-pane{filter:url(#hudf)}
 .leaflet-container{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .lmap .leaflet-bar{border:1px solid rgba(94,231,255,.45);border-radius:6px;overflow:hidden;box-shadow:0 0 10px rgba(94,231,255,.2)}
 .lmap .leaflet-bar a{background:rgba(2,10,22,.88);color:#7fe9ff;border-bottom:1px solid rgba(94,231,255,.25);width:34px;height:34px;line-height:34px}
@@ -225,7 +225,9 @@ section[hidden]{display:none}
 .leaflet-tooltip-top.hudtag.city::before{border-top-color:#ffd23f}
 .leaflet-tooltip.beamtag{background:rgba(2,10,22,.75);border:1px solid rgba(94,231,255,.6);color:#7fe9ff;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.14em;border-radius:2px;box-shadow:none;padding:4px 6px}
 .leaflet-tooltip.beamtag::before{display:none}
-.cone{filter:drop-shadow(0 0 6px rgba(94,231,255,.6))}
+.trace{filter:drop-shadow(0 0 4px #ff2b3a) drop-shadow(0 0 10px rgba(255,43,58,.6))}
+.tring{stroke-dasharray:22 8;filter:drop-shadow(0 0 4px #5ee7ff);animation:tspin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tspin{to{transform:rotate(360deg)}}
 .hud{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:12px;align-items:start}
 .hudpanel{background:linear-gradient(180deg,rgba(6,20,38,.96),rgba(2,10,22,.96));border:1px solid #17456a;border-radius:12px;padding:10px;max-height:min(62vh,520px);overflow:auto;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:0 0 22px rgba(30,120,255,.12)}
 .hudh{display:flex;justify-content:space-between;color:#7fe9ff;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em;padding:4px 4px 10px;border-bottom:1px solid rgba(94,231,255,.25);margin-bottom:6px;text-shadow:0 0 6px rgba(94,231,255,.5)}
