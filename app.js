@@ -323,10 +323,10 @@ async function startChat(listingId) {
 // ---------- Maps (Leaflet + OpenStreetMap) ----------
 // Approximate city centers, used to frame the map.
 const CITY_LL = { 'Los Angeles': [34.0522, -118.2437], 'San Diego': [32.7157, -117.1611], 'Las Vegas': [36.1699, -115.1398], 'East LA': [34.0239, -118.1720], 'Glendale': [34.1425, -118.2551], 'Monterey Park': [34.0625, -118.1228], 'Montebello': [34.0165, -118.1138] };
-// Free dark basemap (CARTO), tinted to a blue tracker look in style.css.
-const TILE = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>';
-const tiles = m => window.L.tileLayer(TILE, { maxZoom: 19, subdomains: 'abcd', attribution: ATTR }).addTo(m);
+// Free OpenStreetMap tiles, turned into a dark blue tracker look by a CSS filter in style.css.
+const TILE = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+const tiles = m => window.L.tileLayer(TILE, { maxZoom: 19, attribution: ATTR }).addTo(m);
 const pinIcon = cls => window.L.divIcon({ className: 'pinicon ' + (cls || ''), html: '<i></i>', iconSize: [22, 22], iconAnchor: [11, 11] });
 const youIcon = () => window.L.divIcon({ className: 'youicon', html: '<i></i><b>YOU</b>', iconSize: [24, 24], iconAnchor: [12, 12] });
 const hudItems = () => S.near ? nearby() : list().filter(l => l.lat != null && l.lng != null).map(l => ({ l, d: null }));
