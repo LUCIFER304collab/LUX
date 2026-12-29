@@ -417,7 +417,7 @@ const form = () => `<form class="ed" id="ef" novalidate><h2 class="w" id="eft" s
   <label class="w">About your business<textarea id="m-about" maxlength="1500"></textarea></label>
   <fieldset class="w" style="border:0;padding:0;margin:0"><legend class="mut" style="font-size:14px;margin-bottom:6px">Parking</legend><div class="paygrid"><label class="ck"><input type="radio" name="m-park" value="yes">Yes</label><label class="ck"><input type="radio" name="m-park" value="no">No</label></div></fieldset>
   <fieldset class="w" style="border:0;padding:0;margin:0"><legend class="mut" style="font-size:14px;margin-bottom:6px">Payments accepted</legend><div class="paygrid">${PAYS.map((p, i) => `<label class="ck"><input type="checkbox" class="m-pay" value="${esc(p)}">${esc(p)}</label>`).join('')}</div></fieldset>
-  <div class="w"><div class="acts" style="margin:0 0 8px"><button type="button" class="gbtn" data-findpin>Find address on map</button></div><div id="fmap" class="lmap small" aria-label="Map pin for this listing"></div><p class="mut" id="pinnote" style="margin:6px 0 0">We place the pin from the address when you save. Drag it if it's in the wrong spot.</p><input type="hidden" id="m-lat"><input type="hidden" id="m-lng"></div>
+  <div class="w"><div class="acts" style="margin:0 0 8px"><button type="button" class="gbtn" data-findpin>Find address on map</button></div><div id="fmap" class="lmap small" aria-label="Map pin for this listing"></div><p class="mut" id="pinnote" style="margin:6px 0 0">We place the pin from the address when you save. Drag it if it's in the wrong spot.</p><label style="margin-top:8px">Or paste map coordinates (optional)<input id="m-ll" inputmode="decimal" maxlength="60" placeholder="34.104665, -118.258067"></label><input type="hidden" id="m-lat"><input type="hidden" id="m-lng"></div>
   <label class="w">Banner picture (JPEG, PNG or WebP)<input id="m-banner" type="file" accept="image/jpeg,image/png,image/webp,image/*"></label>
   <img class="w bprev" id="m-prev" alt="Banner preview" hidden>
   <label class="w">More photos, up to 3 (your place, rooms or team)<input id="m-photos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/*"></label>
@@ -471,6 +471,7 @@ function fillForm(l) {
   const np = $('#m-nophotos'); if (np) { np.checked = false; $('#m-nophotos-l').hidden = !(l?.photos || []).length; }
   const p = $('#m-prev'); if (p) { const u = l?.banner_path ? pub('banners', l.banner_path) : ''; p.hidden = !u; if (u) p.src = u; else p.removeAttribute('src'); }
   if ($('#m-lat')) setPin(l?.lat != null ? { lat: l.lat, lng: l.lng } : null, false);
+  if ($('#m-ll')) $('#m-ll').value = '';
   const t = $('#eft'); if (t) t.textContent = l ? 'Edit listing' : 'Add your business';
   const s = $('#m-save'); if (s) s.textContent = l ? 'Save changes' : 'Submit listing';
 }
@@ -669,7 +670,16 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('keydown', e => { const g = e.target.closest?.('[data-go]'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(g.dataset.go); } });
-document.addEventListener('input', e => { if (e.target.id === 'q2') { S.q = e.target.value; refresh(); } });
+document.addEventListener('input', e => {
+  if (e.target.id === 'q2') { S.q = e.target.value; refresh(); }
+  if (e.target.id === 'm-ll') {
+    const m = e.target.value.match(/(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)/);
+    if (!m) return;
+    const lat = +m[1], lng = +m[2];
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return;
+    setPin({ lat, lng }, true); $('#pinnote').textContent = 'Pin placed from the coordinates. Save to keep this spot.';
+  }
+});
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'p-avatar' && el.files[0]) {
