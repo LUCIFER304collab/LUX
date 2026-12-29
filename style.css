@@ -275,3 +275,9 @@ section[hidden]{display:none}
 .picedit{position:relative;cursor:pointer}
 .picedit .pichint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.65);color:#fff;border:1px dashed rgba(255,255,255,.7);border-radius:10px;padding:8px 14px;font-weight:600;pointer-events:none}
 .bannerctl{margin:-4px 0 0}
+/* Listing banner: shows the whole photo, tall or wide, over a soft blurred fill of itself. */
+.detcol .pic{background:#0b0d12}
+.detcol .pic img.picbg{object-fit:cover;filter:blur(18px) brightness(.45);transform:scale(1.15)}
+.detcol .pic img.picfit{object-fit:contain}
+@media (max-width:600px){.detcol .pic{aspect-ratio:1/1}}
+.pstrip img{object-fit:contain;background:#0b0d12}
