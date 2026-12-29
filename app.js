@@ -24,7 +24,7 @@ const FAV_MAX = 15;
 const isPrem = () => !!S.profile?.premium;
 const locked = () => !!S.settings.premium_locks && !isPrem() && !S.admin;
 const CATS = ['Massage', 'Spa', 'Wellness', 'Physical therapy', 'Other'];
-const PAYS = ['Cash', 'Visa', 'Mastercard', 'American Express', 'Discover'];
+const PAYS = ['Cash', 'Credit or debit card', 'Tap to pay (phone or card)', 'Visa', 'Mastercard', 'American Express', 'Discover'];
 const REASONS = ['Not a licensed service', 'Wrong details', 'Business has closed', 'Inappropriate content', 'Other'];
 
 const S = {
