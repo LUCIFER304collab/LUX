@@ -272,7 +272,7 @@ create policy "admin clears reports" on public.reports for delete using (public.
 -- ---------- Public names (username and city only) ----------
 drop view if exists public.public_profiles;
 create view public.public_profiles as
-  select id, username, city, avatar_path from public.profiles;
+  select id, username, avatar_path from public.profiles;
 grant select on public.public_profiles to anon, authenticated;
 
 -- ---------- Messages between visitors and businesses ----------
@@ -499,7 +499,8 @@ on conflict (id) do update set public = excluded.public,
 
 drop policy if exists "owners upload banners" on storage.objects;
 create policy "owners upload banners" on storage.objects for insert to authenticated
-  with check (bucket_id = 'banners' and (storage.foldername(name))[1] = auth.uid()::text);
+  with check (bucket_id = 'banners' and (storage.foldername(name))[1] = auth.uid()::text
+    and (public.is_admin() or exists (select 1 from public.listings l where l.owner = auth.uid())));
 drop policy if exists "owners change banners" on storage.objects;
 create policy "owners change banners" on storage.objects for update to authenticated
   using (bucket_id = 'banners' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
@@ -600,3 +601,23 @@ grant execute on function public.admin_members() to authenticated;
 create or replace view public.listing_popularity as
   select listing_id, count(*)::int as saves from public.favorites group by listing_id;
 grant select on public.listing_popularity to anon, authenticated;
+
+-- 3. Slow down report spam: at most 20 reports an hour across the site from signed-out visitors,
+--    and 10 an hour per signed-in member.
+create or replace function public.reports_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    if (select count(*) from public.reports where reporter is null and created_at > now() - interval '1 hour') >= 20 then
+      raise exception 'Too many reports right now. Please try again later.';
+    end if;
+  elsif (select count(*) from public.reports where reporter = auth.uid() and created_at > now() - interval '1 hour') >= 10 then
+    raise exception 'Please wait a bit before sending more reports.';
+  end if;
+  new.reporter := auth.uid(); new.created_at := now();
+  return new;
+end $$;
+alter table public.reports add column if not exists reporter uuid references auth.users(id) on delete set null;
+drop trigger if exists reports_guard on public.reports;
+create trigger reports_guard before insert on public.reports
+  for each row execute function public.reports_guard();
