@@ -199,8 +199,8 @@ const fills = {
     }
     const ups = S.updates[id] || [];
     el.innerHTML = `${ups.length ? `<h2 style="font-size:24px;margin:18px 0 4px">Updates from the business</h2>${ups.map(u => `<div class="rev"><span class="mut">${esc(new Date(u.created_at).toLocaleDateString())}</span><p>${esc(u.body)}</p></div>`).join('')}` : ''}<h2 style="font-size:24px;margin:18px 0 4px">Reviews</h2><p class="mut" style="margin:0">${r0 && r0.review_count ? `★ ${Number(r0.avg_rating).toFixed(1)} from ${r0.review_count} ${r0.review_count === 1 ? 'review' : 'reviews'}` : 'No reviews yet.'}</p>
-    ${!S.user ? '<p class="note"><a href="#account">Log in or sign up</a> to write a review.</p>' : ownsListing ? '' : mine && !S.editRev ? '' : locked() && !mine ? '<p class="note">Writing reviews is a Premium perk. <a href="#premium">Go Premium</a>.</p>' : form(S.editRev ? mine : null)}
-    ${shown.map(r => `<div class="rev"><div>${avatar(r.author, S.names[r.author])}<b>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</b> <span class="mut">${esc(S.names[r.author] || 'Member')} · ${esc(new Date(r.created_at).toLocaleDateString())}</span></div>${r.body ? `<p>${esc(r.body)}</p>` : ''}
+    ${!S.user ? '<p class="note"><a href="#account">Log in or sign up</a> to write a review.</p>' : ownsListing && !S.admin ? '' : mine && !S.editRev ? '' : locked() && !mine ? '<p class="note">Writing reviews is a Premium perk. <a href="#premium">Go Premium</a>.</p>' : form(S.editRev ? mine : null)}
+    ${shown.map(r => `<div class="rev"><div>${avatar(r.author, S.names[r.author])}<b>${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</b> <span class="mut">${esc(S.names[r.author] || 'Member')} · ${esc(new Date(r.created_at).toLocaleDateString())}</span>${r.by_admin ? ' <span class="pill ownerpill">Owner of LUX</span>' : ''}</div>${r.body ? `<p>${esc(r.body)}</p>` : ''}
       ${r.reply ? `<div class="reply"><span class="mut">Reply from the business</span><p>${esc(r.reply)}</p></div>` : ''}
       ${ownsListing ? `<form class="replyf" data-rev="${esc(r.id)}"><textarea aria-label="Reply" maxlength="1000" placeholder="Write a public reply…">${esc(r.reply || '')}</textarea><button class="sbtn">${r.reply ? 'Update reply' : 'Reply'}</button></form>` : ''}
       <div class="acts">${r.author === me ? '<button class="sbtn" data-revedit>Edit</button><button class="sbtn danger" data-revdel="' + esc(r.id) + '">Delete</button>' : ''}${S.admin && r.author !== me ? '<button class="sbtn danger" data-revdel="' + esc(r.id) + '">Remove review</button>' : ''}${r.author !== me ? (S.reportedRev?.has(r.id) ? '<span class="mut">Reported</span>' : '<button class="linkbtn" data-revreport="' + esc(r.id) + '">Report review</button>') : ''}</div></div>`).join('')}
@@ -247,7 +247,7 @@ const row = l => `<div class="mrow"><div class="n"><b>${esc(l.name || 'Untitled'
 const refresh = () => { const done = new Set(); for (let pass = 0; pass < 4; pass++) { const els = [...document.querySelectorAll('[data-r]')].filter(el => !done.has(el)); if (!els.length) break; els.forEach(el => { done.add(el); if (el.isConnected) fills[el.dataset.r]?.(el); }); } };
 
 async function loadReviews(id) {
-  const r = await sb.from('reviews').select('id,author,rating,body,reply,reply_at,created_at').eq('listing_id', id).order('created_at', { ascending: false }).limit(200);
+  const r = await sb.from('reviews').select('*').eq('listing_id', id).order('created_at', { ascending: false }).limit(200);
   S.revs[id] = r.data || [];
   const ids = [...new Set(S.revs[id].map(x => x.author).filter(a => !S.names[a]))];
   if (ids.length) { const p = await sb.from('public_profiles').select('id,username,avatar_path').in('id', ids); (p.data || []).forEach(x => { S.names[x.id] = x.username; S.avatars[x.id] = x.avatar_path; }); }

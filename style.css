@@ -271,3 +271,4 @@ section[hidden]{display:none}
 .lmap .locbtn{font:700 20px/30px ui-monospace,monospace;text-align:center}
 .lmap.neron .locbtnbar{display:none}
 .lmap.small .hudhdr{font-size:10px}
+.ownerpill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(255,200,61,.14);border:1px solid #ffc83d;color:#ffd96b;vertical-align:middle}

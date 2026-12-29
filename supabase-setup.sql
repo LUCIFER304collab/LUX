@@ -393,6 +393,7 @@ create table if not exists public.reviews (
   updated_at timestamptz not null default now(),
   unique (listing_id, author)
 );
+alter table public.reviews add column if not exists by_admin boolean not null default false;
 alter table public.reviews enable row level security;
 drop policy if exists "anyone reads reviews" on public.reviews;
 create policy "anyone reads reviews" on public.reviews for select using (true);
@@ -412,17 +413,17 @@ declare own uuid;
 begin
   select owner into own from public.listings where id = new.listing_id;
   if tg_op = 'INSERT' then
-    if own = auth.uid() then raise exception 'You can''t review your own listing.'; end if;
+    if own = auth.uid() and not public.is_admin() then raise exception 'You can''t review your own listing.'; end if;
     if (select premium_locks from public.settings where id = 1) and not public.is_premium() and not public.is_admin() then
       raise exception 'Writing reviews is a Premium perk.';
     end if;
     if (select count(*) from public.reviews where author = auth.uid() and created_at > now() - interval '1 hour') >= 10 then
       raise exception 'Please wait a bit before posting more reviews.';
     end if;
-    new.author := auth.uid(); new.reply := null; new.reply_at := null;
+    new.author := auth.uid(); new.reply := null; new.reply_at := null; new.by_admin := public.is_admin();
     new.created_at := now(); new.updated_at := now();
   else
-    new.listing_id := old.listing_id; new.author := old.author; new.created_at := old.created_at;
+    new.listing_id := old.listing_id; new.author := old.author; new.created_at := old.created_at; new.by_admin := old.by_admin;
     if auth.uid() = old.author then
       new.reply := old.reply; new.reply_at := old.reply_at; new.updated_at := now();
     elsif auth.uid() = own then
