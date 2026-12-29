@@ -192,7 +192,7 @@ section[hidden]{display:none}
 .pprev{display:flex;gap:8px;flex-wrap:wrap}.pprev img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--l)}
 /* ---------- Tracker map (blueprint look) ---------- */
 .lmap{background:#020a16;border-color:#17456a;box-shadow:0 0 0 1px rgba(94,231,255,.12),0 0 28px rgba(30,120,255,.16)}
-.lmap .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(.66) sepia(1) hue-rotate(165deg) saturate(6) contrast(1.5)}
+.lmap .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(.7) sepia(1) hue-rotate(165deg) saturate(6) contrast(1.75)}
 .leaflet-container{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .lmap .leaflet-bar{border:1px solid rgba(94,231,255,.45);border-radius:6px;overflow:hidden;box-shadow:0 0 10px rgba(94,231,255,.2)}
 .lmap .leaflet-bar a{background:rgba(2,10,22,.88);color:#7fe9ff;border-bottom:1px solid rgba(94,231,255,.25);width:34px;height:34px;line-height:34px}
@@ -219,7 +219,7 @@ section[hidden]{display:none}
 .youicon::after{animation-delay:1s}
 .youicon b{position:absolute;left:50%;top:-22px;transform:translateX(-50%);font:700 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;color:#5ee7ff;text-shadow:0 0 6px #5ee7ff;background:rgba(2,10,22,.85);padding:3px 6px;border:1px solid rgba(94,231,255,.55)}
 @keyframes hudping{from{transform:scale(.6);opacity:.9}to{transform:scale(2.3);opacity:0}}
-.leaflet-tooltip.hudtag{background:#070c16;border:1px solid #ff2b3a;border-left-width:3px;color:#fff;font:800 13px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;border-radius:2px;box-shadow:0 0 8px rgba(255,43,58,.35);padding:5px 8px;text-shadow:none;-webkit-font-smoothing:antialiased}
+.leaflet-tooltip.hudtag{background:#070c16;border:1px solid #ff2b3a;border-left-width:3px;color:#fff;font:900 14px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;border-radius:2px;box-shadow:0 0 8px rgba(255,43,58,.35);padding:5px 8px;text-shadow:none;-webkit-font-smoothing:antialiased}
 .leaflet-tooltip.hudtag.city{border-color:#ffd23f;box-shadow:0 0 12px rgba(255,210,63,.3)}
 .leaflet-tooltip-top.hudtag::before{border-top-color:#ff2b3a}
 .leaflet-tooltip-top.hudtag.city::before{border-top-color:#ffd23f}
