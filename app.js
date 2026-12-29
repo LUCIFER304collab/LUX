@@ -187,7 +187,7 @@ const fills = {
     const list = S.revs[id]; const me = S.user?.id; const ownsListing = me && l.owner === me;
     if (!list) { el.innerHTML = '<p class="mut">Loading reviews…</p>'; return; }
     const mine = list.find(r => r.author === me);
-    const form = r => `<form class="box" id="rvf" data-id="${esc(id)}" style="margin-top:10px"><label>Your rating<select id="rv-rating">${[5, 4, 3, 2, 1].map(n => `<option value="${n}"${(r?.rating || 5) === n ? ' selected' : ''}>${'★'.repeat(n)}${'☆'.repeat(5 - n)} (${n})</option>`).join('')}</select></label><label>Your review (optional)<textarea id="rv-body" maxlength="1000">${esc(r?.body || '')}</textarea></label><div class="acts"><button class="gbtn solid">${r ? 'Save review' : 'Post review'}</button>${r ? '<button type="button" class="gbtn" data-revcancel>Cancel</button>' : ''}</div></form>`;
+    const form = r => `<form class="box" id="rvf" data-id="${esc(id)}" style="margin-top:10px"><fieldset class="starpick"><legend>Your rating</legend><div class="stars5" id="rv-rating">${[5, 4, 3, 2, 1].map(n => `<input type="radio" name="rvstar" id="rvs${n}" value="${n}"${(r?.rating || 5) === n ? ' checked' : ''}><label for="rvs${n}" title="${n} star${n > 1 ? 's' : ''}"><span class="sr">${n} star${n > 1 ? 's' : ''}</span>★</label>`).join('')}</div></fieldset><label>Your review (optional)<textarea id="rv-body" maxlength="1000">${esc(r?.body || '')}</textarea></label><div class="acts"><button class="gbtn solid">${r ? 'Save review' : 'Post review'}</button>${r ? '<button type="button" class="gbtn" data-revcancel>Cancel</button>' : ''}</div></form>`;
     const r0 = S.rate[id];
     let shown = list, hiddenN = 0;
     if (locked()) {
@@ -838,7 +838,7 @@ document.addEventListener('submit', async e => {
   if (f.id === 'rvf') {
     if (!S.user) return go('account');
     const lid = f.dataset.id; const mine = (S.revs[lid] || []).find(r => r.author === S.user.id);
-    const row = { rating: Math.min(5, Math.max(1, parseInt($('#rv-rating').value, 10) || 5)), body: ($('#rv-body').value || '').trim().slice(0, 1000) || null };
+    const row = { rating: Math.min(5, Math.max(1, parseInt(($('#rvf input[name="rvstar"]:checked') || {}).value, 10) || 5)), body: ($('#rv-body').value || '').trim().slice(0, 1000) || null };
     const res = mine ? await sb.from('reviews').update(row).eq('id', mine.id) : await sb.from('reviews').insert({ listing_id: lid, ...row });
     if (res.error) return toast(/duplicate|unique/i.test(res.error.message) ? 'You already reviewed this place. Edit your review instead.' : friendly(res.error));
     toast(mine ? 'Review updated' : 'Thanks for your review'); S.editRev = false; await loadReviews(lid); await load(); return refresh();

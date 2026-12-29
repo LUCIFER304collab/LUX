@@ -258,3 +258,13 @@ section[hidden]{display:none}
 .leaflet-tooltip.hudtag.leaflet-interactive{pointer-events:auto;cursor:pointer;padding:0}
 .hudtag .taglink{display:block;color:#fff;text-decoration:none;padding:9px 10px;min-height:20px}
 .hudtag .taglink span{color:#ff5a66}
+.starpick{border:0;padding:0;margin:0 0 10px}
+.starpick legend{padding:0;margin-bottom:4px;font-weight:600}
+.stars5{display:inline-flex;flex-direction:row-reverse;gap:2px}
+.stars5 input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.stars5 label{font-size:38px;line-height:1;width:46px;height:46px;display:grid;place-items:center;color:#4a4f5c;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .12s,transform .12s}
+.stars5 input:checked ~ label{color:#ffc83d;text-shadow:0 0 10px rgba(255,200,61,.45)}
+.stars5 label:hover,.stars5 label:hover ~ label{color:#ffd96b}
+.stars5 input:focus-visible + label{outline:2px solid #5ee7ff;outline-offset:2px;border-radius:6px}
+.stars5 label:active{transform:scale(.9)}
+.stars5 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
