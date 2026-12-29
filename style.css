@@ -191,8 +191,8 @@ section[hidden]{display:none}
 .pstrip img{flex:none;width:88%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;scroll-snap-align:start}
 .pprev{display:flex;gap:8px;flex-wrap:wrap}.pprev img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--l)}
 /* ---------- Tracker map (blueprint look) ---------- */
-.lmap{background:#0b1422;border-color:#17456a;box-shadow:0 0 0 1px rgba(94,231,255,.12),0 0 28px rgba(30,120,255,.16)}
-.lmap .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(1.05) contrast(1.15) sepia(.35) hue-rotate(170deg) saturate(1.8)}
+.lmap{background:#04122a;border-color:#17456a;box-shadow:0 0 0 1px rgba(94,231,255,.12),0 0 28px rgba(30,120,255,.16)}
+.lmap .leaflet-tile-pane{filter:invert(1) grayscale(1) brightness(1) contrast(1.15) sepia(1) hue-rotate(172deg) saturate(4.5)}
 .leaflet-container{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .lmap .leaflet-bar{border:1px solid rgba(94,231,255,.45);border-radius:6px;overflow:hidden;box-shadow:0 0 10px rgba(94,231,255,.2)}
 .lmap .leaflet-bar a{background:rgba(2,10,22,.88);color:#7fe9ff;border-bottom:1px solid rgba(94,231,255,.25);width:34px;height:34px;line-height:34px}
@@ -202,7 +202,7 @@ section[hidden]{display:none}
 .lmap .leaflet-popup-content-wrapper,.lmap .leaflet-popup-tip{background:rgba(2,10,22,.94);color:#dff8ff;border:1px solid rgba(94,231,255,.5);box-shadow:0 0 14px rgba(94,231,255,.25);border-radius:4px}
 .lmap .leaflet-popup-content a{color:#ff7ac0}
 .lmap a.leaflet-popup-close-button{color:#7fe9ff}
-.hudgrid{position:absolute;inset:0;z-index:350;pointer-events:none;overflow:hidden;background:linear-gradient(rgba(94,231,255,.035) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(94,231,255,.035) 1px,transparent 1px) 0 0/44px 44px}
+.hudgrid{position:absolute;inset:0;z-index:350;pointer-events:none;overflow:hidden;background:linear-gradient(rgba(94,231,255,.06) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgba(94,231,255,.06) 1px,transparent 1px) 0 0/44px 44px}
 .hudgrid::after{content:'';position:absolute;left:0;right:0;height:90px;top:-90px;background:linear-gradient(transparent,rgba(94,231,255,.06),transparent);animation:hudscan 7s linear infinite}
 @keyframes hudscan{to{top:100%}}
 .hudmap::after{content:'';position:absolute;inset:6px;z-index:360;pointer-events:none;background:linear-gradient(#5ee7ff,#5ee7ff) left top/16px 2px no-repeat,linear-gradient(#5ee7ff,#5ee7ff) left top/2px 16px no-repeat,linear-gradient(#5ee7ff,#5ee7ff) right top/16px 2px no-repeat,linear-gradient(#5ee7ff,#5ee7ff) right top/2px 16px no-repeat,linear-gradient(#5ee7ff,#5ee7ff) left bottom/16px 2px no-repeat,linear-gradient(#5ee7ff,#5ee7ff) left bottom/2px 16px no-repeat,linear-gradient(#5ee7ff,#5ee7ff) right bottom/16px 2px no-repeat,linear-gradient(#5ee7ff,#5ee7ff) right bottom/2px 16px no-repeat;opacity:.7}
