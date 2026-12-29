@@ -98,7 +98,7 @@ const fills = {
     const l = S.L[el.dataset.id];
     const mine = l && S.user && l.owner === S.user.id;
     if (!l || (!isLive(l) && !mine && !S.admin)) { el.innerHTML = status() || '<div class="empty">This listing isn\'t available. <a href="#listings">See all listings</a>.</div>'; return; }
-    const maps = l.addr || l.city ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.addr, l.city, STATE[l.city], l.zip].filter(Boolean).join(', ')) : '';
+    const maps = l.addr || l.city ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([l.name, l.addr, l.city, STATE[l.city], l.zip].filter(Boolean).join(', ')) : '';
     const facts = [['Category', l.category], ['Address', l.addr], ['Area', place(l)], ['Hours', l.hours], ['Phone', l.phone], ['Parking', l.parking === true ? 'Yes' : l.parking === false ? 'No' : '']].filter(f => f[1]);
     const reported = S.reported.has(l.id);
     const pays = (l.payments || []);
@@ -112,7 +112,7 @@ const fills = {
       <dl class="facts">${facts.map(f => `<div><dt>${f[0]}</dt><dd>${f[2] ? f[1] : esc(f[1])}</dd></div>`).join('')}${pays.length ? `<div><dt>Payments</dt><dd><span class="chips" style="margin:0">${pays.map(p => `<span class="pill">${esc(p)}</span>`).join('')}</span></dd></div>` : ''}</dl>
       <div class="acts"><button class="gbtn solid" data-favbig="${esc(l.id)}" aria-pressed="${S.favs.has(l.id)}">${S.favs.has(l.id) ? 'Saved to favorites' : 'Save to favorites'}</button>${!mine ? (S.user && locked() ? '<a class="gbtn" href="#premium">Message (Premium)</a>' : `<button class="gbtn" data-msg="${esc(l.id)}">Message this business</button>`) : ''}${l.phone ? `<a class="gbtn" href="tel:${esc(String(l.phone).replace(/[^0-9+]/g, ''))}">Call ${esc(l.phone)}</a>` : ''}<button class="gbtn" data-book>Book</button>${mine || S.admin ? `<button class="gbtn" data-edit="${esc(l.id)}">Edit listing</button>` : ''}</div>
       <p class="note" id="booknote" hidden style="margin:0">Online booking isn't set up yet. Call or message the business to book.</p>
-      <section><h2 style="font-size:24px;margin:10px 0 8px">Location</h2>${l.lat != null && l.lng != null ? '<div id="dmap" class="lmap small" aria-label="Map showing where this business is"></div>' : '<p class="mut" style="margin:0">This business hasn\'t placed its map pin yet.</p>'}${maps ? `<div class="acts" style="margin-top:10px"><a class="gbtn" href="${esc(maps)}" target="_blank" rel="noopener">Directions</a></div>` : ''}</section>
+      <section><h2 style="font-size:24px;margin:10px 0 8px">Location</h2>${l.lat != null && l.lng != null ? `<div id="dmap" class="lmap small tapmap" role="link" tabindex="0" data-href="${esc(maps)}" aria-label="Open ${esc(l.name)} in Google Maps"><span class="maptip">Tap for directions</span></div>` : '<p class="mut" style="margin:0">This business hasn\'t placed its map pin yet.</p>'}${maps ? `<div class="acts" style="margin-top:10px"><a class="gbtn" href="${esc(maps)}" target="_blank" rel="noopener">Directions</a></div>` : ''}</section>
       <section class="reviews" data-r="reviews" data-id="${esc(l.id)}"></section>
       ${reported ? '<p class="note">Thanks, your report was sent.</p>' : `<button class="linkbtn" data-report>Report this listing</button>
       <form class="box" id="rf" data-id="${esc(l.id)}" hidden><label>What's wrong?<select id="r-reason">${REASONS.map(r => `<option>${r}</option>`).join('')}</select></label><label>Details (optional)<textarea id="r-details" maxlength="500"></textarea></label><div class="acts"><button class="gbtn solid">Send report</button></div></form>`}
@@ -415,9 +415,12 @@ function setPin(ll, moved) {
 function initDetailMap(l) {
   if (S.dmap) { S.dmap.remove(); S.dmap = null; }
   const el = $('#dmap'); if (!el || !window.L) { if (el) el.hidden = true; return; }
-  S.dmap = window.L.map(el, { scrollWheelZoom: false, dragging: !window.L.Browser?.mobile }).setView([l.lat, l.lng], 15);
+  S.dmap = window.L.map(el, { scrollWheelZoom: false, dragging: false, touchZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomControl: false }).setView([l.lat, l.lng], 15);
   tiles(S.dmap);
-  window.L.marker([l.lat, l.lng], { icon: pinIcon(), title: l.name }).addTo(S.dmap);
+  const open = () => { const u = el.dataset.href; if (u) window.open(u, '_blank', 'noopener'); };
+  window.L.marker([l.lat, l.lng], { icon: pinIcon('sel'), title: l.name }).addTo(S.dmap).bindTooltip(l.name, { permanent: true, direction: 'top', className: 'hudtag', offset: [0, -12] }).on('click', open);
+  S.dmap.on('click', open);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
 }
 function initFormMap(l) {
   const el = $('#fmap'); if (!el) return;

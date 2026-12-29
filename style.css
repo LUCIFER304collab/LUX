@@ -240,3 +240,5 @@ section[hidden]{display:none}
 .ringctl{display:grid;gap:6px;margin:-6px 0 16px;color:var(--mut);font-size:14px}
 .ringctl b{color:#7fe9ff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .ringctl input{width:100%;accent-color:#5ee7ff;height:32px}
+.tapmap,.tapmap .leaflet-container,.tapmap .leaflet-interactive{cursor:pointer!important}
+.maptip{position:absolute;right:10px;bottom:26px;z-index:500;pointer-events:none;background:rgba(8,14,24,.9);border:1px solid #5ee7ff;color:#7fe9ff;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;padding:6px 8px;border-radius:3px;box-shadow:0 0 10px rgba(94,231,255,.3)}
